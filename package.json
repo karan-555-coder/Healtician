@@ -1,0 +1,34 @@
+{
+  "name": "healthician",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "db:start": "npm run db:start -w @healthician/api",
+    "db:migrate": "npm run db:migrate -w @healthician/api",
+    "db:seed": "npm run db:seed -w @healthician/api",
+    "setup": "npm run setup -w @healthician/api",
+    "dev:api": "npm run dev -w @healthician/api",
+    "dev:admin": "npm run dev -w @healthician/admin",
+    "dev:mobile": "npm run start -w @healthician/mobile",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build -w @healthician/api && npm run build -w @healthician/admin"
+  },
+  "overrides": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "allowScripts": {
+    "@embedded-postgres/windows-x64@18.7.0-beta.19": true,
+    "@prisma/engines@7.10.1": true,
+    "esbuild@0.28.2": true,
+    "prisma@7.10.1": true
+  }
+}

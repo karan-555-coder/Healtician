@@ -1,0 +1,21 @@
+# The nginx image fills in ${API_ORIGIN} at start. https -> wss and http -> ws for live updates.
+map "${API_ORIGIN}" $ws_origin {
+    ~^https://(?<h>.+)$ wss://$h;
+    ~^http://(?<h>.+)$  ws://$h;
+}
+server {
+    listen 8080;
+    root /usr/share/nginx/html;
+    server_tokens off;
+    gzip on;
+    gzip_types text/css application/javascript image/svg+xml;
+
+    add_header Content-Security-Policy "default-src 'self'; connect-src 'self' ${API_ORIGIN} $ws_origin; img-src 'self' data: https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+
+    # File names carry a content hash. `expires` keeps the headers above, which a second add_header would drop.
+    location /assets/ { expires 1y; try_files $uri =404; }
+    location / { expires -1; try_files $uri /index.html; }
+}

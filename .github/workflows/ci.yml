@@ -1,0 +1,43 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env: { POSTGRES_USER: healthician, POSTGRES_PASSWORD: healthician, POSTGRES_DB: healthician_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U healthician" --health-interval 5s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql://healthician:healthician@localhost:5432/healthician_test
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run db:generate -w @healthician/api
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Mobile app bundles
+        run: npx expo export --platform web --output-dir "$RUNNER_TEMP/web"
+        working-directory: apps/mobile
+      - name: Known vulnerabilities (critical ones fail the build)
+        run: npm audit --omit=dev --audit-level=critical
+
+  images:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -f infra/api.Dockerfile --target api -t healthician-api .
+      - run: docker build -f infra/api.Dockerfile --target migrate -t healthician-migrate .
+      - run: docker build -f infra/admin.Dockerfile --build-arg VITE_API_URL=http://localhost:4000 -t healthician-admin .

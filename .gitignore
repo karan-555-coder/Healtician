@@ -1,0 +1,17 @@
+node_modules/
+dist/
+build/
+.expo/
+web-build/
+.env
+.env.*
+!.env.example
+.data/
+storage/
+coverage/
+*.log
+*.tsbuildinfo
+expo-env.d.ts
+apps/mobile/ios/
+apps/mobile/android/
+apps/api/src/generated/

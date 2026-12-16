@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Healthician demo</title>
+<style>
+body{margin:0;background:#f4f8f7;color:#12302e;font:16px/1.55 system-ui,sans-serif}main{max-width:860px;margin:auto;padding:48px 20px}h1{font-size:32px;margin:0 0 4px}h2{margin:0 0 6px;font-size:20px}p{margin:0 0 12px;color:#4b6664}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));margin:28px 0}.card{background:#fff;border-radius:18px;padding:22px;display:flex;flex-direction:column}dl{margin:0 0 16px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px}dt{color:#4b6664}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+a.b{margin-top:auto;background:#0b7a75;color:#fff;text-decoration:none;text-align:center;padding:12px;border-radius:12px;font-weight:600}a.b:focus-visible{outline:3px solid #f0a58f;outline-offset:2px}li{margin:8px 0}.s{font-size:14px;font-weight:600}.up{color:#17663f}.down{color:#a3322a}
+</style></head><body><main>
+<h1>Healthician demo</h1><p>Everything runs on this computer with made-up data. Payments are tests and no money moves.</p>
+<div class="grid">
+<section class="card"><h2>Customer app</h2><p>Book tests, track visits, read reports.</p><dl><dt>Mobile</dt><dd>9876543210</dd><dt>Code</dt><dd>Shown on screen</dd></dl><p class="s" data-up="/">Checking…</p><a class="b" href="/" target="_blank">Open the app</a></section>
+<section class="card"><h2>Admin website</h2><p>Bookings, labs, reports and staff.</p><dl><dt>Email</dt><dd>admin@demo.healthician.example</dd><dt>Password</dt><dd>Demo-Pass-2026!</dd></dl><p class="s" data-up="http://localhost:5173/">Checking…</p><a class="b" href="http://localhost:5173" target="_blank">Open admin</a></section>
+<section class="card"><h2>Laboratory and pathologist</h2><p>The laboratory enters results. The pathologist signs them. Use the admin website with these emails.</p><dl><dt>Lab</dt><dd>lab@demo.healthician.example</dd><dt>Pathologist</dt><dd>pathologist@demo.healthician.example</dd><dt>Password</dt><dd>Demo-Pass-2026!</dd></dl><p class="s" data-up="http://localhost:5173/">Checking…</p><a class="b" href="http://localhost:5173" target="_blank">Open admin</a></section>
+<section class="card"><h2>Collector app</h2><p>The person who visits and takes samples. Open this in a private window to stay signed in as the customer too.</p><dl><dt>Mobile</dt><dd>9000000011</dd><dt>Code</dt><dd>Shown on screen</dd></dl><p class="s" data-up="/">Checking…</p><a class="b" href="/" target="_blank">Open as collector</a></section>
+</div>
+<p class="s" data-up="http://localhost:4000/ready" data-name="Server and database: ">Checking the server…</p>
+</main><script>
+for (const el of document.querySelectorAll('[data-up]')) fetch(el.dataset.up, { mode: 'no-cors' }).then(() => { el.textContent = '● ' + (el.dataset.name ?? '') + 'Running'; el.classList.add('up') }, () => { el.textContent = '● ' + (el.dataset.name ?? '') + 'Not running'; el.classList.add('down') })
+</script></body></html>

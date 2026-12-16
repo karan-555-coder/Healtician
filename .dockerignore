@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/storage
+**/.expo
+.data
+.git
+docs
+apps/mobile/src
+apps/mobile/assets
+**/src/generated

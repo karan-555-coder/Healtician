@@ -1,0 +1,73 @@
+# Full stack on one machine. From this folder: cp .env.example .env, edit it, then: docker compose up -d --build
+name: healthician
+x-env: &env
+  NODE_ENV: production
+  DATABASE_URL: postgresql://healthician:${POSTGRES_PASSWORD:?set it in infra/.env}@db:5432/healthician
+  REDIS_URL: redis://redis:6379
+  APP_SECRET: ${APP_SECRET:?set it in infra/.env}
+  DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?set it in infra/.env}
+  PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:4000}
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+  TRUST_PROXY: ${TRUST_PROXY:-0}
+  DEMO_MODE: ${DEMO_MODE:-false}
+  TAX_RATE_PERCENT: ${TAX_RATE_PERCENT:-0}
+  ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+  S3_ENDPOINT: ${S3_ENDPOINT:-}
+  S3_BUCKET: ${S3_BUCKET:-}
+  S3_REGION: ${S3_REGION:-auto}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+  RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+  RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+  RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+  MSG91_AUTH_KEY: ${MSG91_AUTH_KEY:-}
+  MSG91_TEMPLATE_ID: ${MSG91_TEMPLATE_ID:-}
+  RESEND_API_KEY: ${RESEND_API_KEY:-}
+  EMAIL_FROM: "${EMAIL_FROM:-Healthician <no-reply@healthician.example>}"
+  DAILY_API_KEY: ${DAILY_API_KEY:-}
+  EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  OSRM_URL: ${OSRM_URL:-}
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment: { POSTGRES_USER: healthician, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}", POSTGRES_DB: healthician }
+    volumes: ["db:/var/lib/postgresql"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U healthician"], interval: 5s, timeout: 3s, retries: 20 }
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, timeout: 3s, retries: 20 }
+  migrate:
+    build: { context: .., dockerfile: infra/api.Dockerfile, target: migrate }
+    environment:
+      <<: *env
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      SEED_DEMO: ${DEMO_MODE:-false}
+      DEMO_PASSWORD: "${DEMO_PASSWORD:-Demo-Pass-2026!}"
+    depends_on: { db: { condition: service_healthy } }
+  api:
+    build: { context: .., dockerfile: infra/api.Dockerfile, target: api }
+    restart: unless-stopped
+    environment: *env
+    ports: ["${API_PORT:-4000}:4000"]
+    volumes: ["files:/data"]
+    logging: { driver: json-file, options: { max-size: 20m, max-file: "5" } }
+    depends_on:
+      redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+  admin:
+    build:
+      context: ..
+      dockerfile: infra/admin.Dockerfile
+      args: { VITE_API_URL: "${PUBLIC_API_URL:-http://localhost:4000}" }
+    restart: unless-stopped
+    ports: ["${ADMIN_PORT:-8080}:8080"]
+
+volumes:
+  db:
+  files:

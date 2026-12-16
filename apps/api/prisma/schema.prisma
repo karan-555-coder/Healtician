@@ -1,0 +1,1420 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────── Identity & access ─────────────
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum OtpPurpose {
+  LOGIN
+  RECOVERY
+  CHANGE_PHONE
+}
+
+model Role {
+  id          String           @id @default(uuid()) @db.Uuid
+  key         String           @unique
+  name        String
+  description String           @default("")
+  permissions RolePermission[]
+  users       User[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String           @id @default(uuid()) @db.Uuid
+  key         String           @unique
+  description String           @default("")
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String     @db.Uuid
+  permissionId String     @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model User {
+  id              String                @id @default(uuid()) @db.Uuid
+  phone           String?               @unique
+  email           String?               @unique
+  emailVerifiedAt DateTime?
+  passwordHash    String?
+  status          UserStatus            @default(ACTIVE)
+  roleId          String                @db.Uuid
+  referralCode    String                @unique
+  referredById    String?               @db.Uuid
+  lastLoginAt     DateTime?
+  deletedAt       DateTime?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  role            Role                  @relation(fields: [roleId], references: [id])
+  referredBy      User?                 @relation("Referral", fields: [referredById], references: [id])
+  referrals       User[]                @relation("Referral")
+  profile         UserProfile?
+  sessions        Session[]
+  consents        Consent[]
+  familyMembers   FamilyMember[]
+  accessGrants    FamilyAccessGrant[]
+  addresses       Address[]
+  bookings        Booking[]
+  collector       SampleCollector?
+  doctor          Doctor?
+  consultations   Consultation[]
+  payments        Payment[]
+  subscriptions   Subscription[]
+  notifications   Notification[]
+  pushTokens      PushToken[]
+  reminders       Reminder[]
+  conversations   ChatbotConversation[]
+  prescriptions   Prescription[]
+  bookmarks       ArticleBookmark[]
+  articleReads    ArticleRead[]
+  tickets         SupportTicket[]
+  coupons         Coupon[]
+  redemptions     CouponRedemption[]
+  dataRequests    DataRequest[]
+
+  @@index([roleId])
+  @@index([referredById])
+  @@map("users")
+}
+
+model UserProfile {
+  userId            String    @id @db.Uuid
+  fullName          String
+  gender            Gender?
+  dateOfBirth       DateTime? @db.Date
+  city              String?
+  lat               Float?
+  lng               Float?
+  pushEnabled       Boolean   @default(true)
+  healthTipsEnabled Boolean   @default(true)
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_profiles")
+}
+
+model OtpChallenge {
+  id         String     @id @default(uuid()) @db.Uuid
+  identifier String
+  purpose    OtpPurpose
+  codeHash   String
+  attempts   Int        @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  @@index([identifier, purpose, createdAt])
+  @@map("otp_challenges")
+}
+
+model Session {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @db.Uuid
+  tokenHash    String    @unique
+  previousHash String?   @unique
+  userAgent    String?
+  ip           String?
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  lastUsedAt   DateTime  @default(now())
+  createdAt    DateTime  @default(now())
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+/// Append-only. The latest row per purpose is the current choice.
+model Consent {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  purpose   String
+  version   String
+  granted   Boolean
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, createdAt])
+  @@map("consents")
+}
+
+enum DataRequestType {
+  EXPORT
+  DELETE
+}
+
+enum DataRequestStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+model DataRequest {
+  id           String            @id @default(uuid()) @db.Uuid
+  userId       String            @db.Uuid
+  type         DataRequestType
+  status       DataRequestStatus @default(PENDING)
+  scheduledFor DateTime
+  completedAt  DateTime?
+  createdAt    DateTime          @default(now())
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, scheduledFor])
+  @@map("data_requests")
+}
+
+// ───────────── Family & addresses ─────────────
+
+model FamilyMember {
+  id            String                @id @default(uuid()) @db.Uuid
+  ownerId       String                @db.Uuid
+  relation      String
+  fullName      String
+  gender        Gender
+  dateOfBirth   DateTime              @db.Date
+  bloodGroup    String?
+  heightCm      Float?
+  conditions    String[]              @default([])
+  allergies     String[]              @default([])
+  deletedAt     DateTime?
+  createdAt     DateTime              @default(now())
+  owner         User                  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  grants        FamilyAccessGrant[]
+  bookingItems  BookingItem[]
+  samples       Sample[]
+  reports       LabReport[]
+  metrics       HealthMetric[]
+  goals         HealthGoal[]
+  activities    DailyActivity[]
+  lifestyleLogs LifestyleLog[]
+  scores        HealthScore[]
+  consultations Consultation[]
+  dietPlans     DietPlan[]
+  prescriptions Prescription[]
+  conversations ChatbotConversation[]
+
+  @@index([ownerId])
+  @@map("family_members")
+}
+
+/// Lets an account owner share one family profile with another registered user.
+model FamilyAccessGrant {
+  id              String       @id @default(uuid()) @db.Uuid
+  memberId        String       @db.Uuid
+  granteeId       String       @db.Uuid
+  canViewReports  Boolean      @default(false)
+  canBook         Boolean      @default(false)
+  canManageHealth Boolean      @default(false)
+  acceptedAt      DateTime?
+  createdAt       DateTime     @default(now())
+  member          FamilyMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  grantee         User         @relation(fields: [granteeId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, granteeId])
+  @@index([granteeId])
+  @@map("family_access_grants")
+}
+
+model Address {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  label     String
+  line1     String
+  line2     String?
+  landmark  String?
+  city      String
+  state     String
+  pincode   String
+  lat       Float
+  lng       Float
+  isDefault Boolean   @default(false)
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookings  Booking[]
+
+  @@index([userId])
+  @@map("addresses")
+}
+
+// ───────────── Catalogue ─────────────
+
+enum ServiceKind {
+  PATHOLOGY
+  RADIOLOGY
+}
+
+enum Modality {
+  XRAY
+  MRI
+  CT
+  ULTRASOUND
+}
+
+model TestCategory {
+  id          String           @id @default(uuid()) @db.Uuid
+  slug        String           @unique
+  name        String
+  description String           @default("")
+  icon        String           @default("flask")
+  color       String           @default("#0B7A75")
+  kind        ServiceKind      @default(PATHOLOGY)
+  sortOrder   Int              @default(0)
+  active      Boolean          @default(true)
+  tests       DiagnosticTest[]
+  packages    TestPackage[]
+
+  @@map("test_categories")
+}
+
+model Parameter {
+  id              String             @id @default(uuid()) @db.Uuid
+  code            String             @unique
+  name            String
+  group           String
+  unit            String             @default("")
+  decimals        Int                @default(1)
+  description     String             @default("")
+  referenceRanges ReferenceRange[]
+  tests           TestParameter[]
+  packages        PackageParameter[]
+  results         ReportParameter[]
+
+  @@map("parameters")
+}
+
+model ReferenceRange {
+  id          String    @id @default(uuid()) @db.Uuid
+  parameterId String    @db.Uuid
+  gender      Gender?
+  ageMin      Int       @default(0)
+  ageMax      Int       @default(150)
+  low         Float?
+  high        Float?
+  parameter   Parameter @relation(fields: [parameterId], references: [id], onDelete: Cascade)
+
+  @@index([parameterId])
+  @@map("reference_ranges")
+}
+
+model DiagnosticTest {
+  id                   String          @id @default(uuid()) @db.Uuid
+  slug                 String          @unique
+  name                 String
+  aliases              String[]        @default([])
+  description          String
+  categoryId           String          @db.Uuid
+  modality             Modality?
+  price                Int
+  discountedPrice      Int
+  sampleType           String
+  preparation          String
+  fastingHours         Int             @default(0)
+  turnaroundHours      Int             @default(24)
+  requiresPrescription Boolean         @default(false)
+  popular              Boolean         @default(false)
+  active               Boolean         @default(true)
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+  category             TestCategory    @relation(fields: [categoryId], references: [id])
+  parameters           TestParameter[]
+  bookingItems         BookingItem[]
+  centres              CentreService[]
+
+  @@index([categoryId, active])
+  @@index([modality])
+  @@map("diagnostic_tests")
+}
+
+model TestParameter {
+  testId      String         @db.Uuid
+  parameterId String         @db.Uuid
+  test        DiagnosticTest @relation(fields: [testId], references: [id], onDelete: Cascade)
+  parameter   Parameter      @relation(fields: [parameterId], references: [id], onDelete: Cascade)
+
+  @@id([testId, parameterId])
+  @@map("test_parameters")
+}
+
+model TestPackage {
+  id              String             @id @default(uuid()) @db.Uuid
+  slug            String             @unique
+  name            String
+  tagline         String             @default("")
+  description     String
+  categoryId      String             @db.Uuid
+  price           Int
+  discountedPrice Int
+  sampleType      String
+  preparation     String
+  fastingHours    Int                @default(10)
+  turnaroundHours Int                @default(24)
+  idealFor        String             @default("Everyone")
+  badge           String?
+  popular         Boolean            @default(false)
+  active          Boolean            @default(true)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  category        TestCategory       @relation(fields: [categoryId], references: [id])
+  parameters      PackageParameter[]
+  bookingItems    BookingItem[]
+
+  @@index([categoryId, active])
+  @@map("test_packages")
+}
+
+model PackageParameter {
+  packageId   String      @db.Uuid
+  parameterId String      @db.Uuid
+  package     TestPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  parameter   Parameter   @relation(fields: [parameterId], references: [id], onDelete: Cascade)
+
+  @@id([packageId, parameterId])
+  @@map("package_parameters")
+}
+
+enum LabKind {
+  LAB
+  IMAGING
+}
+
+model Laboratory {
+  id            String            @id @default(uuid()) @db.Uuid
+  name          String
+  kind          LabKind           @default(LAB)
+  address       String
+  city          String
+  pincode       String
+  phone         String
+  lat           Float
+  lng           Float
+  accreditation String?
+  openingHours  String            @default("7:00 AM – 9:00 PM")
+  active        Boolean           @default(true)
+  serviceAreas  ServiceArea[]
+  services      CentreService[]
+  slots         CollectionSlot[]
+  collectors    SampleCollector[]
+  bookings      Booking[]
+  samples       Sample[]
+  reports       LabReport[]
+
+  @@index([city, kind])
+  @@map("laboratories")
+}
+
+model ServiceArea {
+  pincode      String     @id
+  city         String
+  laboratoryId String     @db.Uuid
+  laboratory   Laboratory @relation(fields: [laboratoryId], references: [id], onDelete: Cascade)
+  collectors   CollectorArea[]
+
+  @@index([laboratoryId])
+  @@map("service_areas")
+}
+
+/// A collector without rows here covers the whole laboratory.
+model CollectorArea {
+  collectorId String          @db.Uuid
+  pincode     String
+  collector   SampleCollector @relation(fields: [collectorId], references: [id], onDelete: Cascade)
+  area        ServiceArea     @relation(fields: [pincode], references: [pincode], onDelete: Cascade)
+
+  @@id([collectorId, pincode])
+  @@index([pincode])
+  @@map("collector_areas")
+}
+
+model CentreService {
+  laboratoryId String         @db.Uuid
+  testId       String         @db.Uuid
+  price        Int
+  laboratory   Laboratory     @relation(fields: [laboratoryId], references: [id], onDelete: Cascade)
+  test         DiagnosticTest @relation(fields: [testId], references: [id], onDelete: Cascade)
+
+  @@id([laboratoryId, testId])
+  @@map("centre_services")
+}
+
+model CollectionSlot {
+  id           String     @id @default(uuid()) @db.Uuid
+  laboratoryId String     @db.Uuid
+  startAt      DateTime
+  endAt        DateTime
+  capacity     Int
+  booked       Int        @default(0)
+  active       Boolean    @default(true)
+  laboratory   Laboratory @relation(fields: [laboratoryId], references: [id], onDelete: Cascade)
+  bookings     Booking[]
+
+  @@unique([laboratoryId, startAt])
+  @@map("collection_slots")
+}
+
+// ───────────── Bookings & logistics ─────────────
+
+enum BookingType {
+  HOME_COLLECTION
+  CENTRE_VISIT
+}
+
+enum BookingStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  COLLECTOR_ASSIGNED
+  COLLECTOR_EN_ROUTE
+  COLLECTOR_ARRIVED
+  SAMPLE_COLLECTED
+  SAMPLE_RECEIVED
+  CHECKED_IN
+  TESTING
+  REPORT_READY
+  CANCELLED
+}
+
+enum PaymentMethod {
+  ONLINE
+  CASH
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+
+model Booking {
+  id                 String                 @id @default(uuid()) @db.Uuid
+  code               String                 @unique
+  userId             String                 @db.Uuid
+  type               BookingType
+  status             BookingStatus
+  laboratoryId       String                 @db.Uuid
+  slotId             String                 @db.Uuid
+  scheduledStart     DateTime
+  scheduledEnd       DateTime
+  addressId          String?                @db.Uuid
+  addressSnapshot    Json?
+  destLat            Float?
+  destLng            Float?
+  subtotal           Int
+  itemDiscount       Int
+  couponDiscount     Int                    @default(0)
+  planDiscount       Int                    @default(0)
+  collectionFee      Int                    @default(0)
+  tax                Int                    @default(0)
+  total              Int
+  couponId           String?                @db.Uuid
+  paymentMethod      PaymentMethod
+  collectionAttempts Int                    @default(0)
+  paymentStatus      PaymentStatus          @default(PENDING)
+  collectionCode     String
+  prescriptionId     String?                @db.Uuid
+  notes              String?
+  cancelReason       String?
+  idempotencyKey     String
+  rating             Int?
+  ratingComment      String?
+  holdExpiresAt      DateTime?
+  /// When the customer was told to expect the report.
+  reportDueAt        DateTime?
+  /// Cold box that carried the samples, with its temperature at pickup and at the laboratory door.
+  boxId              String?
+  boxTempCollected   Float?
+  boxTempReceived    Float?
+  boxNote            String?
+  printFee           Int                    @default(0)
+  printSentAt        DateTime?
+  printTracking      String?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+  user               User                   @relation(fields: [userId], references: [id])
+  laboratory         Laboratory             @relation(fields: [laboratoryId], references: [id])
+  slot               CollectionSlot         @relation(fields: [slotId], references: [id])
+  address            Address?               @relation(fields: [addressId], references: [id])
+  coupon             Coupon?                @relation(fields: [couponId], references: [id])
+  prescription       Prescription?          @relation(fields: [prescriptionId], references: [id])
+  items              BookingItem[]
+  history            BookingStatusHistory[]
+  assignments        CollectorAssignment[]
+  locations          CollectorLocation[]
+  samples            Sample[]
+  reports            LabReport[]
+  payments           Payment[]
+  redemption         CouponRedemption?
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([status, scheduledStart])
+  @@index([laboratoryId, status])
+  @@index([slotId])
+  @@map("bookings")
+}
+
+model BookingItem {
+  id        String          @id @default(uuid()) @db.Uuid
+  bookingId String          @db.Uuid
+  memberId  String          @db.Uuid
+  testId    String?         @db.Uuid
+  packageId String?         @db.Uuid
+  name      String
+  mrp       Int
+  price     Int
+  /// Set when only this person was taken off the booking.
+  cancelledAt DateTime?
+  booking   Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  member    FamilyMember    @relation(fields: [memberId], references: [id])
+  test      DiagnosticTest? @relation(fields: [testId], references: [id], onDelete: Restrict)
+  package   TestPackage?    @relation(fields: [packageId], references: [id], onDelete: Restrict)
+
+  @@index([bookingId])
+  @@index([memberId])
+  @@map("booking_items")
+}
+
+model BookingStatusHistory {
+  id        String        @id @default(uuid()) @db.Uuid
+  bookingId String        @db.Uuid
+  status    BookingStatus
+  actorId   String?       @db.Uuid
+  note      String?
+  createdAt DateTime      @default(now())
+  booking   Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId, createdAt])
+  @@map("booking_status_history")
+}
+
+model SampleCollector {
+  id            String                @id @default(uuid()) @db.Uuid
+  userId        String                @unique @db.Uuid
+  employeeCode  String                @unique
+  laboratoryId  String                @db.Uuid
+  vehicle       String?
+  certification String?
+  rating        Float                 @default(0)
+  ratingCount   Int                   @default(0)
+  online        Boolean               @default(false)
+  active        Boolean               @default(true)
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  laboratory    Laboratory            @relation(fields: [laboratoryId], references: [id])
+  areas         CollectorArea[]
+  assignments   CollectorAssignment[]
+  locations     CollectorLocation[]
+
+  @@index([laboratoryId])
+  @@map("sample_collectors")
+}
+
+enum AssignmentStatus {
+  ASSIGNED
+  ACCEPTED
+  DECLINED
+  COMPLETED
+  CANCELLED
+}
+
+model CollectorAssignment {
+  id          String           @id @default(uuid()) @db.Uuid
+  bookingId   String           @db.Uuid
+  collectorId String           @db.Uuid
+  status      AssignmentStatus @default(ASSIGNED)
+  assignedAt  DateTime         @default(now())
+  acceptedAt  DateTime?
+  endedAt     DateTime?
+  booking     Booking          @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  collector   SampleCollector  @relation(fields: [collectorId], references: [id])
+
+  @@index([bookingId])
+  @@index([collectorId, status])
+  @@map("collector_assignments")
+}
+
+model CollectorLocation {
+  id          BigInt          @id @default(autoincrement())
+  collectorId String          @db.Uuid
+  bookingId   String          @db.Uuid
+  lat         Float
+  lng         Float
+  accuracy    Float?
+  heading     Float?
+  speed       Float?
+  simulated   Boolean         @default(false)
+  recordedAt  DateTime        @default(now())
+  collector   SampleCollector @relation(fields: [collectorId], references: [id], onDelete: Cascade)
+  booking     Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId, recordedAt(sort: Desc)])
+  @@index([recordedAt])
+  @@map("collector_locations")
+}
+
+enum SampleStatus {
+  PENDING
+  COLLECTED
+  RECEIVED
+  REJECTED
+  PROCESSED
+}
+
+model Sample {
+  id              String       @id @default(uuid()) @db.Uuid
+  bookingId       String       @db.Uuid
+  memberId        String       @db.Uuid
+  laboratoryId    String       @db.Uuid
+  sampleType      String
+  barcode         String?      @unique
+  status          SampleStatus @default(PENDING)
+  rejectionReason String?
+  collectedAt     DateTime?
+  receivedAt      DateTime?
+  booking         Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  member          FamilyMember @relation(fields: [memberId], references: [id])
+  laboratory      Laboratory   @relation(fields: [laboratoryId], references: [id])
+
+  @@unique([bookingId, memberId, sampleType])
+  @@map("samples")
+}
+
+enum PrescriptionStatus {
+  UPLOADED
+  REVIEWED
+  REJECTED
+}
+
+model Prescription {
+  id               String             @id @default(uuid()) @db.Uuid
+  userId           String             @db.Uuid
+  memberId         String?            @db.Uuid
+  fileKey          String
+  fileName         String
+  mimeType         String
+  size             Int
+  status           PrescriptionStatus @default(UPLOADED)
+  reviewNote       String?
+  suggestedTestIds String[]           @default([])
+  createdAt        DateTime           @default(now())
+  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  member           FamilyMember?      @relation(fields: [memberId], references: [id])
+  bookings         Booking[]
+
+  @@index([userId])
+  @@index([status, createdAt])
+  @@map("prescriptions")
+}
+
+// ───────────── Reports ─────────────
+
+enum ReportStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+}
+
+enum ResultFlag {
+  LOW
+  NORMAL
+  HIGH
+  NONE
+}
+
+model LabReport {
+  id               String            @id @default(uuid()) @db.Uuid
+  code             String            @unique
+  bookingId        String?           @db.Uuid
+  memberId         String            @db.Uuid
+  laboratoryId     String            @db.Uuid
+  title            String
+  status           ReportStatus      @default(DRAFT)
+  isDemo           Boolean           @default(false)
+  collectedAt      DateTime
+  publishedAt      DateTime?
+  signedBy         String?
+  remarks          String?
+  fileKey          String?
+  contentHash      String?
+  verificationCode String            @unique
+  aiSummary        Json?
+  /// The person who verifies must be someone else than these two.
+  enteredById      String?           @db.Uuid
+  submittedById    String?           @db.Uuid
+  submittedAt      DateTime?
+  verifiedById     String?           @db.Uuid
+  reviewNote       String?
+  urgent           Boolean           @default(false)
+  createdAt        DateTime          @default(now())
+  booking          Booking?          @relation(fields: [bookingId], references: [id])
+  member           FamilyMember      @relation(fields: [memberId], references: [id])
+  laboratory       Laboratory        @relation(fields: [laboratoryId], references: [id])
+  parameters       ReportParameter[]
+  shares           ReportShare[]
+
+  @@unique([bookingId, memberId])
+  @@index([memberId, publishedAt(sort: Desc)])
+  @@index([status])
+  @@map("lab_reports")
+}
+
+model ReportParameter {
+  id          String     @id @default(uuid()) @db.Uuid
+  reportId    String     @db.Uuid
+  parameterId String     @db.Uuid
+  name        String
+  group       String
+  value       Float?
+  textValue   String?
+  unit        String
+  refLow      Float?
+  refHigh     Float?
+  flag        ResultFlag @default(NONE)
+  sortOrder   Int        @default(0)
+  report      LabReport  @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  parameter   Parameter  @relation(fields: [parameterId], references: [id])
+
+  @@unique([reportId, parameterId])
+  @@index([parameterId])
+  @@map("report_parameters")
+}
+
+model ReportShare {
+  id        String    @id @default(uuid()) @db.Uuid
+  reportId  String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  maxViews  Int       @default(10)
+  views     Int       @default(0)
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  report    LabReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([reportId])
+  @@map("report_shares")
+}
+
+// ───────────── Health tracking ─────────────
+
+enum MetricType {
+  WEIGHT
+  BLOOD_PRESSURE
+  BLOOD_SUGAR_FASTING
+  BLOOD_SUGAR_RANDOM
+  HEART_RATE
+}
+
+enum DataSource {
+  MANUAL
+  HEALTHKIT
+  HEALTH_CONNECT
+  PEDOMETER
+  DEMO
+}
+
+model HealthMetric {
+  id         String       @id @default(uuid()) @db.Uuid
+  memberId   String       @db.Uuid
+  type       MetricType
+  value      Float
+  value2     Float?
+  note       String?
+  source     DataSource   @default(MANUAL)
+  measuredAt DateTime
+  createdAt  DateTime     @default(now())
+  member     FamilyMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([memberId, type, measuredAt(sort: Desc)])
+  @@map("health_metrics")
+}
+
+enum GoalType {
+  WEIGHT
+  STEPS
+  SLEEP
+  WATER
+}
+
+model HealthGoal {
+  id         String       @id @default(uuid()) @db.Uuid
+  memberId   String       @db.Uuid
+  type       GoalType
+  startValue Float?
+  target     Float
+  targetDate DateTime?    @db.Date
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  member     FamilyMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, type])
+  @@map("health_goals")
+}
+
+model DailyActivity {
+  id        String       @id @default(uuid()) @db.Uuid
+  memberId  String       @db.Uuid
+  date      DateTime     @db.Date
+  steps     Int          @default(0)
+  distanceM Int          @default(0)
+  calories  Int          @default(0)
+  source    DataSource   @default(MANUAL)
+  updatedAt DateTime     @updatedAt
+  member    FamilyMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, date])
+  @@map("daily_activities")
+}
+
+model LifestyleLog {
+  id               String       @id @default(uuid()) @db.Uuid
+  memberId         String       @db.Uuid
+  date             DateTime     @db.Date
+  sleepHours       Float?
+  waterGlasses     Int?
+  fruitVegServings Int?
+  tobaccoFree      Boolean?
+  stressLevel      Int?
+  source           DataSource   @default(MANUAL)
+  updatedAt        DateTime     @updatedAt
+  member           FamilyMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, date])
+  @@map("lifestyle_logs")
+}
+
+model HealthScore {
+  id           String       @id @default(uuid()) @db.Uuid
+  memberId     String       @db.Uuid
+  date         DateTime     @db.Date
+  score        Int
+  coverage     Int
+  components   Json
+  rulesVersion String
+  member       FamilyMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, date])
+  @@map("health_scores")
+}
+
+// ───────────── Consultations ─────────────
+
+enum DoctorKind {
+  DOCTOR
+  DIETITIAN
+}
+
+enum ConsultationStatus {
+  PENDING_PAYMENT
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+model Doctor {
+  id              String               @id @default(uuid()) @db.Uuid
+  userId          String?              @unique @db.Uuid
+  kind            DoctorKind
+  name            String
+  specialization  String
+  qualification   String
+  registrationNo  String
+  experienceYears Int
+  languages       String[]
+  fee             Int
+  bio             String
+  rating          Float                @default(0)
+  ratingCount     Int                  @default(0)
+  isDemo          Boolean              @default(false)
+  active          Boolean              @default(true)
+  user            User?                @relation(fields: [userId], references: [id])
+  availability    DoctorAvailability[]
+  consultations   Consultation[]
+  dietPlans       DietPlan[]
+
+  @@index([kind, active])
+  @@map("doctors")
+}
+
+model DoctorAvailability {
+  id          String @id @default(uuid()) @db.Uuid
+  doctorId    String @db.Uuid
+  weekday     Int
+  startMinute Int
+  endMinute   Int
+  slotMinutes Int    @default(20)
+  doctor      Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([doctorId, weekday])
+  @@map("doctor_availability")
+}
+
+model Consultation {
+  id            String             @id @default(uuid()) @db.Uuid
+  code          String             @unique
+  userId        String             @db.Uuid
+  memberId      String             @db.Uuid
+  doctorId      String             @db.Uuid
+  startAt       DateTime
+  endAt         DateTime
+  status        ConsultationStatus
+  reason        String
+  fee           Int
+  paymentStatus PaymentStatus      @default(PENDING)
+  shareReports  Boolean            @default(false)
+  doctorNotes   String?
+  followUpOn    DateTime?          @db.Date
+  followUpOfId  String?            @db.Uuid
+  /// The free call that comes with a report. One per report, enforced by a partial unique index.
+  freeForReportId String?          @db.Uuid
+  cancelReason  String?
+  roomName      String?
+  holdExpiresAt DateTime?
+  createdAt     DateTime           @default(now())
+  user          User               @relation(fields: [userId], references: [id])
+  member        FamilyMember       @relation(fields: [memberId], references: [id])
+  doctor        Doctor             @relation(fields: [doctorId], references: [id])
+  followUpOf    Consultation?      @relation("FollowUp", fields: [followUpOfId], references: [id])
+  followUps     Consultation[]     @relation("FollowUp")
+  payments      Payment[]
+  dietPlan      DietPlan?
+
+  @@index([userId, startAt])
+  @@index([doctorId, startAt])
+  @@index([status, startAt])
+  @@map("consultations")
+}
+
+model DietPlan {
+  id             String        @id @default(uuid()) @db.Uuid
+  memberId       String        @db.Uuid
+  doctorId       String        @db.Uuid
+  consultationId String?       @unique @db.Uuid
+  title          String
+  goal           String
+  dailyCalories  Int
+  meals          Json
+  guidelines     String[]
+  startDate      DateTime      @db.Date
+  endDate        DateTime      @db.Date
+  isDemo         Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+  member         FamilyMember  @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  doctor         Doctor        @relation(fields: [doctorId], references: [id])
+  consultation   Consultation? @relation(fields: [consultationId], references: [id])
+
+  @@index([memberId])
+  @@map("diet_plans")
+}
+
+// ───────────── Money (all amounts in paise) ─────────────
+
+enum PaymentProvider {
+  RAZORPAY
+  SANDBOX
+  CASH
+}
+
+model Payment {
+  id                String          @id @default(uuid()) @db.Uuid
+  userId            String          @db.Uuid
+  bookingId         String?         @db.Uuid
+  consultationId    String?         @db.Uuid
+  subscriptionId    String?         @db.Uuid
+  provider          PaymentProvider
+  providerOrderId   String?         @unique
+  providerPaymentId String?         @unique
+  amount            Int
+  refundedAmount    Int             @default(0)
+  status            PaymentStatus   @default(PENDING)
+  failureReason     String?
+  paidAt            DateTime?
+  createdAt         DateTime        @default(now())
+  user              User            @relation(fields: [userId], references: [id])
+  booking           Booking?        @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  consultation      Consultation?   @relation(fields: [consultationId], references: [id], onDelete: Restrict)
+  subscription      Subscription?   @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  refunds           Refund[]
+
+  @@index([userId, createdAt])
+  @@index([bookingId])
+  @@index([consultationId])
+  @@index([subscriptionId])
+  @@map("payments")
+}
+
+enum RefundStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+model Refund {
+  id               String       @id @default(uuid()) @db.Uuid
+  paymentId        String       @db.Uuid
+  amount           Int
+  reason           String
+  status           RefundStatus @default(PENDING)
+  providerRefundId String?
+  failureReason    String?
+  createdById      String?      @db.Uuid
+  createdAt        DateTime     @default(now())
+  payment          Payment      @relation(fields: [paymentId], references: [id])
+
+  @@index([paymentId])
+  @@map("refunds")
+}
+
+model WebhookEvent {
+  id         String   @id
+  provider   String
+  receivedAt DateTime @default(now())
+
+  @@map("webhook_events")
+}
+
+enum CouponType {
+  PERCENT
+  FLAT
+}
+
+model Coupon {
+  id               String             @id @default(uuid()) @db.Uuid
+  code             String             @unique
+  title            String
+  description      String             @default("")
+  type             CouponType
+  value            Int
+  maxDiscount      Int?
+  minOrder         Int                @default(0)
+  startsAt         DateTime
+  endsAt           DateTime
+  usageLimit       Int?
+  usedCount        Int                @default(0)
+  perUserLimit     Int                @default(1)
+  firstBookingOnly Boolean            @default(false)
+  subscriberOnly   Boolean            @default(false)
+  listed           Boolean            @default(true)
+  active           Boolean            @default(true)
+  userId           String?            @db.Uuid
+  user             User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookings         Booking[]
+  redemptions      CouponRedemption[]
+
+  @@index([userId])
+  @@map("coupons")
+}
+
+model CouponRedemption {
+  id        String   @id @default(uuid()) @db.Uuid
+  couponId  String   @db.Uuid
+  userId    String   @db.Uuid
+  bookingId String   @unique @db.Uuid
+  createdAt DateTime @default(now())
+  coupon    Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([couponId, userId])
+  @@map("coupon_redemptions")
+}
+
+model Offer {
+  id         String   @id @default(uuid()) @db.Uuid
+  title      String
+  subtitle   String
+  ctaLabel   String   @default("Book now")
+  link       String
+  couponCode String?
+  theme      String   @default("teal")
+  sortOrder  Int      @default(0)
+  startsAt   DateTime
+  endsAt     DateTime
+  active     Boolean  @default(true)
+
+  @@map("offers")
+}
+
+model SubscriptionPlan {
+  id              String         @id @default(uuid()) @db.Uuid
+  slug            String         @unique
+  name            String
+  description     String
+  price           Int
+  months          Int
+  discountPercent Int
+  benefits        String[]
+  active          Boolean        @default(true)
+  subscriptions   Subscription[]
+
+  @@map("subscription_plans")
+}
+
+enum SubscriptionStatus {
+  PENDING_PAYMENT
+  ACTIVE
+  EXPIRED
+  CANCELLED
+}
+
+model Subscription {
+  id        String             @id @default(uuid()) @db.Uuid
+  userId    String             @db.Uuid
+  planId    String             @db.Uuid
+  status    SubscriptionStatus
+  startsAt  DateTime?
+  endsAt    DateTime?
+  createdAt DateTime           @default(now())
+  user      User               @relation(fields: [userId], references: [id])
+  plan      SubscriptionPlan   @relation(fields: [planId], references: [id])
+  payments  Payment[]
+
+  @@index([userId, status])
+  @@index([status, endsAt])
+  @@map("subscriptions")
+}
+
+// ───────────── Engagement ─────────────
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  type      String
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("notifications")
+}
+
+model PushToken {
+  token     String   @id
+  userId    String   @db.Uuid
+  platform  String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_tokens")
+}
+
+model Reminder {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  title       String
+  minuteOfDay Int
+  weekdays    Int[]
+  active      Boolean   @default(true)
+  lastSentOn  DateTime? @db.Date
+  createdAt   DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([active, minuteOfDay])
+  @@index([userId])
+  @@map("reminders")
+}
+
+model ArticleCategory {
+  id       String    @id @default(uuid()) @db.Uuid
+  slug     String    @unique
+  name     String
+  articles Article[]
+
+  @@map("article_categories")
+}
+
+enum ArticleStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model Article {
+  id          String            @id @default(uuid()) @db.Uuid
+  slug        String            @unique
+  title       String
+  summary     String
+  body        String
+  categoryId  String            @db.Uuid
+  author      String
+  theme       String            @default("teal")
+  icon        String            @default("leaf")
+  readMinutes Int               @default(3)
+  status      ArticleStatus     @default(DRAFT)
+  publishedAt DateTime?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  category    ArticleCategory   @relation(fields: [categoryId], references: [id])
+  bookmarks   ArticleBookmark[]
+  reads       ArticleRead[]
+
+  @@index([status, publishedAt(sort: Desc)])
+  @@index([categoryId])
+  @@map("articles")
+}
+
+model ArticleBookmark {
+  userId    String   @db.Uuid
+  articleId String   @db.Uuid
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, articleId])
+  @@map("article_bookmarks")
+}
+
+model ArticleRead {
+  userId    String   @db.Uuid
+  articleId String   @db.Uuid
+  readAt    DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, articleId])
+  @@map("article_reads")
+}
+
+model ChatbotConversation {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @db.Uuid
+  memberId  String?          @db.Uuid
+  title     String
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  member    FamilyMember?    @relation(fields: [memberId], references: [id])
+  messages  ChatbotMessage[]
+
+  @@index([userId, updatedAt(sort: Desc)])
+  @@map("chatbot_conversations")
+}
+
+enum ChatRole {
+  USER
+  ASSISTANT
+}
+
+model ChatbotMessage {
+  id             String              @id @default(uuid()) @db.Uuid
+  conversationId String              @db.Uuid
+  role           ChatRole
+  content        String
+  actions        Json?
+  engine         String?
+  createdAt      DateTime            @default(now())
+  conversation   ChatbotConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@map("chatbot_messages")
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
+model SupportTicket {
+  id        String          @id @default(uuid()) @db.Uuid
+  code      String          @unique
+  userId    String          @db.Uuid
+  subject   String
+  category  String
+  bookingId String?         @db.Uuid
+  status    TicketStatus    @default(OPEN)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages  TicketMessage[]
+
+  @@index([userId])
+  @@index([status, updatedAt])
+  @@map("support_tickets")
+}
+
+model TicketMessage {
+  id        String        @id @default(uuid()) @db.Uuid
+  ticketId  String        @db.Uuid
+  authorId  String?       @db.Uuid
+  fromStaff Boolean       @default(false)
+  body      String
+  createdAt DateTime      @default(now())
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, createdAt])
+  @@map("ticket_messages")
+}
+
+// ───────────── Platform ─────────────
+
+model AuditLog {
+  id        BigInt   @id @default(autoincrement())
+  actorId   String?  @db.Uuid
+  actorRole String?
+  action    String
+  entity    String
+  entityId  String?
+  ip        String?
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([actorId, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
+  @@map("audit_logs")
+}
+
+enum JobStatus {
+  QUEUED
+  RUNNING
+  DONE
+  FAILED
+}
+
+model Job {
+  id          String    @id @default(uuid()) @db.Uuid
+  type        String
+  payload     Json
+  status      JobStatus @default(QUEUED)
+  runAt       DateTime  @default(now())
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5)
+  lockedAt    DateTime?
+  lastError   String?
+  dedupeKey   String?   @unique
+  createdAt   DateTime  @default(now())
+
+  @@index([status, runAt])
+  @@map("jobs")
+}
