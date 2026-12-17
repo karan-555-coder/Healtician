@@ -1,4 +1,5 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-export default defineConfig({ plugins: [react()], build: { target: 'es2022' } })
+// ADMIN_BASE=/admin/ when the API serves this site under /admin.
+export default defineConfig({ base: process.env.ADMIN_BASE ?? '/', plugins: [react()], build: { target: 'es2022' } })

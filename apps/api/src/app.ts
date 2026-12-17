@@ -13,6 +13,7 @@ import { catalogRoutes } from './routes/catalog'
 import { consultationRoutes, doctorRoutes, healthRoutes, reportRoutes } from './routes/clinical'
 import { notificationRoutes, paymentStatusRoutes, readingRoutes, reminderRoutes, subscriptionRoutes, ticketRoutes, wellioRoutes } from './routes/engagement'
 import { webRoutes, webhookRoutes } from './routes/payments'
+import { webApps } from './web-apps'
 
 export const corsOrigins = env.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean)
 
@@ -61,6 +62,8 @@ export const createApp = () => {
   api.use('/admin', adminRoutes)
   api.use('/admin/catalog', crudRoutes)
   app.use('/api/v1', api)
+  // After every API address, so a page can never hide one.
+  app.use(webApps().router)
 
   app.use(() => { throw notFound('Page') })
   app.use(errorHandler)

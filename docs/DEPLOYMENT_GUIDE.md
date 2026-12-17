@@ -33,6 +33,19 @@ The database is not part of it: put the address of your MongoDB in `DATABASE_URL
 
 > The images have not been built yet, because the development computer has no Docker. The same install, build and start steps were run by hand. See [DEVELOPMENT_STATUS](DEVELOPMENT_STATUS.md).
 
+## One service on Render
+
+The API also serves the admin website at `/admin` and the web app at `/` when both are built beside it. One Render web service then runs everything:
+
+| Setting | Value |
+|---|---|
+| Build command | `npm ci --include=dev && npm run build -w @healthician/api && npm run build -w @healthician/admin && npm run build:web -w @healthician/mobile` |
+| Start command | `npm run start -w @healthician/api` |
+| Health check path | `/ready` |
+| Environment | `ADMIN_BASE=/admin/`, and `VITE_API_URL`, `EXPO_PUBLIC_API_URL` and `PUBLIC_API_URL` all set to the service's own address. `NODE_VERSION=24` |
+
+Phones running the native app still need `EXPO_PUBLIC_API_URL` set to that address when the app is built.
+
 ## Releasing
 
 1. CI passes (type checks, tests against MongoDB, builds, images).
