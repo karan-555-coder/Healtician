@@ -1,12 +1,12 @@
 import 'dotenv/config'
 import crypto from 'node:crypto'
 import { promisify } from 'node:util'
-import { PrismaPg } from '@prisma/adapter-pg'
 import type { NextFunction, Request, RequestHandler, Response } from 'express'
 import { Redis } from 'ioredis'
 import { pino } from 'pino'
 import { z } from 'zod'
-import { Prisma, PrismaClient } from './generated/prisma/client'
+import { openDatabase, type Db, type Tx } from './database'
+import { Prisma } from './generated/prisma/client'
 
 // ───────────── Environment ─────────────
 
@@ -17,7 +17,7 @@ const parsed = z.object({
   // Built code counts as production unless told otherwise, so a server that forgot this setting is strict, not open.
   NODE_ENV: z.enum(['development', 'test', 'production']).default(import.meta.url.endsWith('.ts') ? 'development' : 'production'),
   PORT: z.coerce.number().default(4000),
-  DATABASE_URL: z.string().default('postgresql://healthician:healthician@localhost:5433/healthician'),
+  DATABASE_URL: z.string().default('mongodb://127.0.0.1:27018/healthician?replicaSet=healthician'),
   DATABASE_POOL: z.coerce.number().default(10),
   REDIS_URL: opt,
   PUBLIC_API_URL: z.string().default('http://localhost:4000'),
@@ -29,6 +29,7 @@ const parsed = z.object({
   S3_ENDPOINT: opt, S3_BUCKET: opt, S3_REGION: z.string().default('auto'), S3_ACCESS_KEY_ID: opt, S3_SECRET_ACCESS_KEY: opt,
   RAZORPAY_KEY_ID: opt, RAZORPAY_KEY_SECRET: opt, RAZORPAY_WEBHOOK_SECRET: opt,
   MSG91_AUTH_KEY: opt, MSG91_TEMPLATE_ID: opt,
+  SMTP_HOST: opt, SMTP_PORT: z.coerce.number().default(587), SMTP_USER: opt, SMTP_PASS: opt,
   RESEND_API_KEY: opt, EMAIL_FROM: z.string().default('Healthician <no-reply@healthician.example>'),
   EXPO_ACCESS_TOKEN: opt,
   DAILY_API_KEY: opt,
@@ -76,13 +77,8 @@ export const alert = (kind: string, where: string) => {
 
 // ───────────── Database ─────────────
 
-export const db = new PrismaClient({
-  // Columns hold UTC without a zone. Without this, now() in raw SQL uses the server's local clock and scheduled jobs run hours off.
-  adapter: new PrismaPg({ connectionString: env.DATABASE_URL, max: env.DATABASE_POOL, options: '-c TimeZone=UTC' }),
-  transactionOptions: { maxWait: 5000, timeout: 15000 },
-})
-export type Tx = Prisma.TransactionClient
-export { Prisma }
+export const db = openDatabase(env.DATABASE_URL, env.DATABASE_POOL)
+export { Prisma, type Tx }
 
 // ───────────── Errors ─────────────
 
@@ -101,13 +97,19 @@ export const must = <T>(v: T | null | undefined, what?: string): T => {
   return v
 }
 
+/** MongoDB does not check that a referenced row exists, so ids chosen in a form are checked here. */
+export const mustExist = async (client: Tx, model: string, ids: (string | null | undefined)[]) => {
+  const want = [...new Set(ids.filter((x): x is string => !!x))]
+  if (want.length && (await (client as any)[model].count({ where: { id: { in: want } } })) !== want.length) throw conflict('Something you chose no longer exists. Refresh and try again.', 'STALE')
+}
+
 export const errorHandler = (err: any, req: Request, res: Response, _next: NextFunction) => {
   let e: AppError
   if (err instanceof AppError) e = err
   else if (err instanceof z.ZodError)
     e = new AppError(422, 'VALIDATION', err.issues[0]?.message ?? 'Check the form', err.issues.map((i) => ({ path: i.path.join('.'), message: i.message })))
   else if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') e = conflict('That already exists', 'DUPLICATE')
-  else if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003') e = conflict('This is used elsewhere, so it cannot be removed. Deactivate it instead.', 'IN_USE')
+  else if (err instanceof Prisma.PrismaClientKnownRequestError && ['P2003', 'P2014'].includes(err.code)) e = conflict('This is used elsewhere, so it cannot be removed. Deactivate it instead.', 'IN_USE')
   else if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') e = notFound()
   else if (err?.type === 'entity.parse.failed') e = badRequest('The request body is not valid JSON')
   else if (err?.code === 'LIMIT_FILE_SIZE') e = new AppError(413, 'FILE_TOO_LARGE', 'Files can be up to 10 MB')
@@ -141,8 +143,7 @@ export const page = (req: Request, max = 100) =>
 export const q = (req: Request, name: string) => {
   const v = req.query[name]
   if (typeof v !== 'string' || !v.trim()) return undefined
-  // Prisma passes % and _ through to LIKE, so a search box must escape them.
-  return name === 'q' ? v.trim().slice(0, 100).replace(/[\\%_]/g, '\\$&') : v.trim().slice(0, 100)
+  return v.trim().slice(0, 100)
 }
 
 // ───────────── Cache ─────────────
@@ -239,7 +240,7 @@ export const audit = async (
   entity: string,
   entityId?: string | null,
   meta?: Record<string, unknown>,
-  client: Tx | PrismaClient = db,
+  client: Tx | Db = db,
 ) => {
   await client.auditLog.create({
     data: {

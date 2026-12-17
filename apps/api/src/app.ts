@@ -27,7 +27,7 @@ export const createApp = () => {
 
   app.get('/health', h(async () => ({ ok: true })))
   app.get('/ready', h(async () => {
-    await db.$queryRaw`SELECT 1`
+    await db.$runCommandRaw({ ping: 1 })
     if (redis) await redis.ping()
     return { ok: true }
   }))

@@ -49,10 +49,11 @@ ticketRoutes.post('/', limiter('ticket', 3600_000, 10, true), h(async (req, res)
 ticketRoutes.get('/:id', h(async (req) => must(await db.supportTicket.findFirst({ where: { id: id(req), userId: me(req) }, include: { messages: { orderBy: { createdAt: 'asc' }, omit: { authorId: true } } } }), 'Ticket')))
 ticketRoutes.post('/:id/messages', h(async (req) => {
   const t = must(await db.supportTicket.findFirst({ where: { id: id(req), userId: me(req) } }), 'Ticket')
-  await db.$transaction([
-    db.ticketMessage.create({ data: { ticketId: t.id, authorId: me(req), body: messageSchema.parse(req.body).message } }),
-    db.supportTicket.update({ where: { id: t.id }, data: { status: t.status === 'RESOLVED' ? 'OPEN' : t.status } }),
-  ])
+  const { message } = messageSchema.parse(req.body)
+  await db.$transaction(async (tx) => {
+    await tx.ticketMessage.create({ data: { ticketId: t.id, authorId: me(req), body: message } })
+    await tx.supportTicket.update({ where: { id: t.id }, data: { status: t.status === 'RESOLVED' ? 'OPEN' : t.status } })
+  })
   realtime.emit('ops', 'ticket', { id: t.id })
 }))
 

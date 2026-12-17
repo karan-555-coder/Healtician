@@ -1,12 +1,12 @@
 import { BRAND, FREE_CALL_DAYS, istDateKey } from '@healthician/shared'
 import { alert, db, log } from './core'
-import { revokeSessions } from './auth'
+import { createMissing } from './database'
+import { accessibleMemberIds, revokeSessions } from './auth'
 import { sendEmail, sendPush } from './integrations'
-import type { Job } from './generated/prisma/client'
 import { autoAssign, cancelBooking, ensureSlots } from './services/bookings'
 import { notify, realtime, runTx } from './services/notify'
 import { processRefund } from './services/payments'
-import { purgeFiles } from './services/reports'
+import { emailReport, purgeFiles } from './services/reports'
 
 const timeIst = (d: Date) => d.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' })
 
@@ -44,11 +44,12 @@ const handlers: Record<string, (p: any) => Promise<unknown>> = {
     realtime.emit('ops', 'booking:late', { bookingId: b.id, code: b.code })
     await runTx((tx, after) => notify(tx, after, b.userId, { type: 'REPORT', title: 'Your report needs more time', body: `The report for ${b.code} is later than we planned. We will tell you as soon as it is ready.`, link: `/booking/${b.id}` }))
   },
-  /** Says that a report is ready. Results and test names stay out of email. */
+  /** Emails the report to the person who booked. Someone who may book for a relative but not see their results only hears that it is ready. */
   'report-email': async (p) => {
     const r = await db.labReport.findUnique({ where: { id: p.reportId }, include: { booking: { include: { user: true } } } })
     const u = r?.booking?.user
     if (!r || !u?.email || !u.emailVerifiedAt || u.status !== 'ACTIVE') return
+    if ((await accessibleMemberIds(u.id, 'reports')).includes(r.memberId)) return emailReport(r.id, u.email, `A free call with a doctor or dietitian is included. Book it in the app within ${FREE_CALL_DAYS} days.`)
     await sendEmail(u.email, `Your ${BRAND.name} report is ready`, `Your report ${r.code} is ready. Open the ${BRAND.name} app to read it and to download the PDF.\n\nA free call with a doctor or dietitian is included. Book it in the app within ${FREE_CALL_DAYS} days.\n\nFor your privacy, this email does not contain any results.`)
   },
   'retest-reminder': async (p) => {
@@ -80,8 +81,8 @@ const handlers: Record<string, (p: any) => Promise<unknown>> = {
     for (const userId of ids) {
       const key = `broadcast:${p.broadcastId}:${userId}`
       await runTx(async (tx, after) => {
-        const { count } = await tx.job.createMany({ data: [{ type: 'noop', payload: {}, status: 'DONE', dedupeKey: key }], skipDuplicates: true })
-        if (count) await notify(tx, after, userId, { type: 'OFFER', title: p.title, body: p.body, link: p.link })
+        const fresh = await createMissing(tx, 'job', [{ type: 'noop', payload: {}, status: 'DONE', dedupeKey: key }], { dedupeKey: key }, (j) => j.dedupeKey)
+        if (fresh) await notify(tx, after, userId, { type: 'OFFER', title: p.title, body: p.body, link: p.link })
       })
     }
   },
@@ -138,16 +139,19 @@ export const deleteAccount = async (requestId: string) => {
 
 // ───────────── Worker ─────────────
 
-/** SKIP LOCKED lets any number of API instances share the queue. */
-const claim = () => db.$queryRaw<Job[]>`
-  UPDATE jobs SET status = 'RUNNING', "lockedAt" = now(), attempts = attempts + 1
-  WHERE id = (SELECT id FROM jobs WHERE status = 'QUEUED' AND "runAt" <= now() ORDER BY "runAt" FOR UPDATE SKIP LOCKED LIMIT 1)
-  RETURNING *`
+/** One atomic step, so any number of API instances can share the queue. */
+const claim = async () => {
+  const { value } = (await db.$runCommandRaw({
+    findAndModify: 'jobs', query: { status: 'QUEUED', runAt: { $lte: { $date: new Date().toISOString() } } }, sort: { runAt: 1 },
+    update: { $set: { status: 'RUNNING' }, $currentDate: { lockedAt: true }, $inc: { attempts: 1 } }, fields: { _id: 1 },
+  })) as { value: { _id: string } | null }
+  return value && db.job.findUnique({ where: { id: value._id } })
+}
 
 export const runDueJobs = async (max = 100) => {
   let done = 0
   for (; done < max; done++) {
-    const [job] = await claim()
+    const job = await claim()
     if (!job) break
     try {
       const fn = handlers[job.type]

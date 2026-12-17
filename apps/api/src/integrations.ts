@@ -1,3 +1,4 @@
+import nodemailer from 'nodemailer'
 import { AppError, demoMode, env, hmac, log, safeEqual } from './core'
 
 /**
@@ -7,7 +8,7 @@ import { AppError, demoMode, env, hmac, log, safeEqual } from './core'
 export const integrationStatus = () => ({
   payments: env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET ? 'razorpay' : demoMode ? 'sandbox' : 'off',
   sms: env.MSG91_AUTH_KEY && env.MSG91_TEMPLATE_ID ? 'msg91' : demoMode ? 'on-screen code' : 'off',
-  email: env.RESEND_API_KEY ? 'resend' : 'off',
+  email: env.SMTP_HOST ? 'smtp' : env.RESEND_API_KEY ? 'resend' : 'off',
   video: env.DAILY_API_KEY ? 'daily.co' : 'off',
   ai: env.ANTHROPIC_API_KEY ? env.AI_MODEL : 'rule-based',
   storage: env.S3_BUCKET ? 's3' : 'local disk',
@@ -47,12 +48,41 @@ export const sendSms = async (phone: string, otp: string): Promise<boolean> => {
   }
 }
 
-export const sendEmail = async (to: string, subject: string, text: string): Promise<boolean> => {
+export interface Attachment { filename: string; content: Buffer }
+
+const sendSmtp = async (mail: { to: string; subject: string; text: string; attachments: Attachment[] }) => {
+  const secure = env.SMTP_PORT === 465
+  const local = ['localhost', '127.0.0.1'].includes(env.SMTP_HOST!)
+  const transport = nodemailer.createTransport({
+    host: env.SMTP_HOST, port: env.SMTP_PORT, secure,
+    // Mail can carry codes and reports, so it never leaves this computer without encryption.
+    requireTLS: !secure && !local,
+    auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined,
+    connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 20_000,
+    disableFileAccess: true, disableUrlAccess: true,
+  })
+  try {
+    await transport.sendMail({ from: env.EMAIL_FROM, ...mail })
+  } catch (err) {
+    // The server's own words can repeat the address, so only the codes reach the log.
+    const e = err as { code?: string; responseCode?: number }
+    throw new Error(`smtp failed ${e.code ?? ''} ${e.responseCode ?? ''}`.trim())
+  } finally {
+    transport.close()
+  }
+}
+
+/** Uses your SMTP server, or Resend when only that is set. Returns false when neither is. */
+export const sendEmail = async (to: string, subject: string, text: string, attachments: Attachment[] = []): Promise<boolean> => {
+  if (env.SMTP_HOST) {
+    await sendSmtp({ to, subject, text, attachments })
+    return true
+  }
   if (!env.RESEND_API_KEY) return false
   await call('https://api.resend.com/emails', {
     method: 'POST',
     headers: { ...json, authorization: `Bearer ${env.RESEND_API_KEY}` },
-    body: JSON.stringify({ from: env.EMAIL_FROM, to, subject, text }),
+    body: JSON.stringify({ from: env.EMAIL_FROM, to, subject, text, attachments: attachments.map((a) => ({ filename: a.filename, content: a.content.toString('base64') })) }),
   })
   return true
 }

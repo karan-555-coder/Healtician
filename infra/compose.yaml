@@ -1,8 +1,8 @@
-# Full stack on one machine. From this folder: cp .env.example .env, edit it, then: docker compose up -d --build
+# Everything except the database, on one machine. From this folder: cp .env.example .env, edit it, then: docker compose up -d --build
 name: healthician
 x-env: &env
   NODE_ENV: production
-  DATABASE_URL: postgresql://healthician:${POSTGRES_PASSWORD:?set it in infra/.env}@db:5432/healthician
+  DATABASE_URL: ${DATABASE_URL:?set it in infra/.env}
   REDIS_URL: redis://redis:6379
   APP_SECRET: ${APP_SECRET:?set it in infra/.env}
   DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?set it in infra/.env}
@@ -22,6 +22,10 @@ x-env: &env
   RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
   MSG91_AUTH_KEY: ${MSG91_AUTH_KEY:-}
   MSG91_TEMPLATE_ID: ${MSG91_TEMPLATE_ID:-}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASS: ${SMTP_PASS:-}
   RESEND_API_KEY: ${RESEND_API_KEY:-}
   EMAIL_FROM: "${EMAIL_FROM:-Healthician <no-reply@healthician.example>}"
   DAILY_API_KEY: ${DAILY_API_KEY:-}
@@ -30,12 +34,6 @@ x-env: &env
   OSRM_URL: ${OSRM_URL:-}
 
 services:
-  db:
-    image: postgres:18-alpine
-    restart: unless-stopped
-    environment: { POSTGRES_USER: healthician, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}", POSTGRES_DB: healthician }
-    volumes: ["db:/var/lib/postgresql"]
-    healthcheck: { test: ["CMD-SHELL", "pg_isready -U healthician"], interval: 5s, timeout: 3s, retries: 20 }
   redis:
     image: redis:8-alpine
     restart: unless-stopped
@@ -49,7 +47,6 @@ services:
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
       SEED_DEMO: ${DEMO_MODE:-false}
       DEMO_PASSWORD: "${DEMO_PASSWORD:-Demo-Pass-2026!}"
-    depends_on: { db: { condition: service_healthy } }
   api:
     build: { context: .., dockerfile: infra/api.Dockerfile, target: api }
     restart: unless-stopped
@@ -69,5 +66,4 @@ services:
     ports: ["${ADMIN_PORT:-8080}:8080"]
 
 volumes:
-  db:
   files:

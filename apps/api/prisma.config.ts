@@ -1,8 +1,5 @@
 import 'dotenv/config'
 import { defineConfig } from 'prisma/config'
 
-export default defineConfig({
-  schema: 'prisma/schema.prisma',
-  migrations: { path: 'prisma/migrations', seed: 'tsx prisma/seed.ts' },
-  datasource: { url: process.env.DATABASE_URL ?? 'postgresql://healthician:healthician@localhost:5433/healthician' },
-})
+// MongoDB has no migrations: prisma/setup.ts creates the collections, indexes and rules.
+export default defineConfig({ schema: 'prisma/schema.prisma' })

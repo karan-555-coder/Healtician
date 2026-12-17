@@ -3,6 +3,7 @@ import { rateLimit } from 'express-rate-limit'
 import { SignJWT, jwtVerify } from 'jose'
 import { BRAND, type PermissionKey, type RoleKey } from '@healthician/shared'
 import { AppError, badRequest, cache, db, demoMode, env, forbidden, hmac, keys, log, must, notFound, randomDigits, randomToken, redis, safeEqual, sha256, type Tx } from './core'
+import { lock } from './database'
 import { sendEmail, sendSms } from './integrations'
 import { realtime } from './services/notify'
 import type { OtpPurpose } from './generated/prisma/enums'
@@ -94,7 +95,7 @@ export const issueOtp = async (identifier: string, purpose: OtpPurpose) => {
   const code = randomDigits(6)
   await db.$transaction(async (tx) => {
     // One at a time per number, so parallel requests cannot all pass the limits below.
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${identifier}, 3))`
+    await lock(tx, `otp:${identifier}`)
     const recent = await tx.otpChallenge.findMany({ where: { identifier, purpose, createdAt: { gt: new Date(Date.now() - 3600_000) } }, orderBy: { createdAt: 'desc' } })
     const wait = recent[0] ? 30 - Math.floor((Date.now() - recent[0].createdAt.getTime()) / 1000) : 0
     if (wait > 0) throw new AppError(429, 'OTP_COOLDOWN', `Wait ${wait} seconds before asking for another code`)

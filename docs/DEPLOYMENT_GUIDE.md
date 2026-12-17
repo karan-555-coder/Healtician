@@ -4,11 +4,11 @@
 
 ```
  phones ──┐                       ┌── API process ──┐
-          ├─ HTTPS load balancer ─┤                 ├── PostgreSQL (managed, with point-in-time recovery)
+          ├─ HTTPS load balancer ─┤                 ├── MongoDB Atlas (with point-in-time recovery)
  admin ───┘                       └── API process ──┘── Redis
    │                                     │
    └─ static site + CDN                  ├── private S3 bucket (files already encrypted)
-                                         └── Razorpay, MSG91, Resend, Daily.co, Claude, Expo push
+                                         └── Razorpay, MSG91, SMTP, Daily.co, Claude, Expo push
 ```
 
 Any host that runs containers works. Keep the database, files and API in an Indian region (for example AWS `ap-south-1`), so health data stays in the country unless your lawyer says otherwise. Claude, Daily.co and Expo process data elsewhere, which your privacy notice must say.
@@ -29,19 +29,19 @@ docker compose up -d --build
 docker compose logs -f api
 ```
 
-This starts PostgreSQL, Redis, a one-off migration job, the API (4000) and the admin site (8080). The first super admin comes from `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD`. Sign in, then add the laboratories, tests, slots, staff and doctors.
+The database is not part of it: put the address of your MongoDB in `DATABASE_URL`. It must be a replica set, which Atlas always is, and Atlas must allow the server's IP address under Network Access. This starts Redis, a one-off database setup job, the API (4000) and the admin site (8080). The first super admin comes from `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD`. Sign in, then add the laboratories, tests, slots, staff and doctors.
 
 > The images have not been built yet, because the development computer has no Docker. The same install, build and start steps were run by hand. See [DEVELOPMENT_STATUS](DEVELOPMENT_STATUS.md).
 
 ## Releasing
 
-1. CI passes (type checks, tests against PostgreSQL, builds, images).
+1. CI passes (type checks, tests against MongoDB, builds, images).
 2. Take a backup.
-3. Run the `migrate` image once. It also creates any new roles and permissions. Then add a pathologist under Staff: without one, no report can be published. Demo phlebotomists are not created in production: set the pincodes each laboratory serves under Laboratories, then add your own collectors under Staff with the pincodes they cover. Migrations only move forward. Write each one so the running version keeps working: add first, remove in a later release.
+3. Run the `migrate` image once. It also creates any new roles and permissions. Then add a pathologist under Staff: without one, no report can be published. Demo phlebotomists are not created in production: set the pincodes each laboratory serves under Laboratories, then add your own collectors under Staff with the pincodes they cover. It adds collections and indexes but never changes stored rows. Keep the running version working: add fields first, remove them in a later release.
 4. Replace API processes one at a time. `/ready` answers only when the database and Redis do. On stop, a process finishes its current requests.
 5. Publish the admin site. Build it with the right `VITE_API_URL`.
 
-To go back, run the previous API image. If a migration has to be undone, write a new migration that does it.
+To go back, run the previous API image. The database setup only adds things, so the previous version keeps working.
 
 ## Mobile app
 
@@ -66,7 +66,7 @@ Use your database provider's point-in-time recovery as the first line, with at l
 
 ```bash
 DATABASE_URL=... BACKUP_PASSPHRASE=... infra/backup.sh /backups        # nightly, from a scheduler
-TARGET_DATABASE_URL=... BACKUP_PASSPHRASE=... infra/restore.sh file.dump.enc   # into an empty database
+TARGET_DATABASE_URL=... BACKUP_PASSPHRASE=... infra/restore.sh file.archive.enc   # into an empty cluster
 ```
 
 - Store the copies in another account with a lifecycle rule, for example deleted after 30 days. Turn on versioning for the file bucket.

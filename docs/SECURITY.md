@@ -17,13 +17,14 @@ This describes what the code does. **It is not a compliance statement.** No lawy
 | Doctors | See shared reports only until a week after the appointment |
 | Files | Encrypted with AES-256-GCM before storage. Opened through signed links that expire. File type is checked by content |
 | Report sharing | Random links with an expiry and a view count, which the owner can withdraw |
+| Reports by email | Sent only to a confirmed address whose owner may see that person's results. The PDF is encrypted (AES-256) and opens with the patient's date of birth. Unencrypted mail connections are refused |
 | Payments | Prices come from the server. Razorpay signatures are verified, repeated webhooks are ignored, refunds cannot exceed the payment. Card details never reach this system |
 | AI | Runs on the server, only with consent from the person asking and from the owner of the report, without name, phone or address. Emergencies are caught before any AI. It is told not to diagnose or prescribe. Written remarks on a report are never sent, because they can contain names. The same rules cover the fallback model |
 | Input | Every body is validated. Queries use parameters. Sign-in, upload, chat and booking have their own rate limits |
-| Audit log | Staff actions and sign-ins. A database trigger blocks changes, deletion and truncation |
+| Audit log | Staff actions and sign-ins. The API can only add rows. Someone with the database password could still change them, so give that password to few people |
 | Browser | Strict security headers on the API and the admin site |
 
-Row-level security is turned on for every table with no policies. If the database is hosted somewhere that exposes tables directly (such as Supabase), those public roles can read nothing. The API connects as the table owner.
+The database address holds a password with full access. Keep it only in `.env` or your host's secret store, allow only your servers' IP addresses in Atlas, and give the API its own user with "read and write" on the `healthician` database instead of an Atlas administrator.
 
 ## Personal data
 
@@ -36,6 +37,7 @@ Row-level security is turned on for every table with no policies. If the databas
 
 - A signed-in person can learn whether a phone number or email already has an account, for example by trying to change to it. Requests are limited to 10 an hour.
 - Someone who knows a phone number can use up the guesses on its current sign-in code. The owner can ask for a new one after 30 seconds, up to 6 an hour.
+- The password on an emailed report is a date of birth. It stops a casual reader, not someone who knows the patient or tries every date.
 - Audit entries keep IP addresses, also after an account is deleted.
 - Staff sign-in has no second factor. Add one, or put the admin site behind single sign-on, before launch.
 - Uploaded prescriptions are not scanned for viruses.

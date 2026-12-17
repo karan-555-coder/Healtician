@@ -12,10 +12,10 @@ COPY packages/shared packages/shared
 COPY apps/api apps/api
 RUN npm run build -w @healthician/api
 
-# One-off image: applies migrations, then seeds roles and the first admin.
+# One-off image: creates collections, indexes and rules, then seeds roles and the first admin.
 FROM build AS migrate
 WORKDIR /app/apps/api
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/seed.js"]
+CMD ["sh", "-c", "node dist/setup.js && node dist/seed.js"]
 
 FROM node:24-slim AS deps
 WORKDIR /app
@@ -28,6 +28,8 @@ RUN npm ci --omit=dev -w @healthician/api --no-audit --no-fund
 
 FROM node:24-slim AS api
 ENV NODE_ENV=production STORAGE_DIR=/data
+# The database engine needs OpenSSL.
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /app/apps/api
 COPY --from=deps /app/node_modules /app/node_modules
 COPY --from=build /app/apps/api/dist ./dist

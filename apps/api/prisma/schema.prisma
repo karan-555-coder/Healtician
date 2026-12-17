@@ -4,7 +4,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
 }
 
 // ───────────── Identity & access ─────────────
@@ -28,7 +29,7 @@ enum OtpPurpose {
 }
 
 model Role {
-  id          String           @id @default(uuid()) @db.Uuid
+  id          String           @id @map("_id") @default(uuid())
   key         String           @unique
   name        String
   description String           @default("")
@@ -39,7 +40,7 @@ model Role {
 }
 
 model Permission {
-  id          String           @id @default(uuid()) @db.Uuid
+  id          String           @id @map("_id") @default(uuid())
   key         String           @unique
   description String           @default("")
   roles       RolePermission[]
@@ -48,31 +49,32 @@ model Permission {
 }
 
 model RolePermission {
-  roleId       String     @db.Uuid
-  permissionId String     @db.Uuid
+  id String @id @default(uuid()) @map("_id")
+  roleId       String
+  permissionId String
   role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
   permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
 
-  @@id([roleId, permissionId])
+  @@unique([roleId, permissionId])
   @@map("role_permissions")
 }
 
 model User {
-  id              String                @id @default(uuid()) @db.Uuid
+  id              String                @id @map("_id") @default(uuid())
   phone           String?               @unique
   email           String?               @unique
   emailVerifiedAt DateTime?
   passwordHash    String?
   status          UserStatus            @default(ACTIVE)
-  roleId          String                @db.Uuid
+  roleId          String
   referralCode    String                @unique
-  referredById    String?               @db.Uuid
+  referredById    String?
   lastLoginAt     DateTime?
   deletedAt       DateTime?
   createdAt       DateTime              @default(now())
   updatedAt       DateTime              @updatedAt
   role            Role                  @relation(fields: [roleId], references: [id])
-  referredBy      User?                 @relation("Referral", fields: [referredById], references: [id])
+  referredBy      User?                 @relation("Referral", fields: [referredById], references: [id], onDelete: NoAction, onUpdate: NoAction)
   referrals       User[]                @relation("Referral")
   profile         UserProfile?
   sessions        Session[]
@@ -104,10 +106,10 @@ model User {
 }
 
 model UserProfile {
-  userId            String    @id @db.Uuid
+  userId            String    @id @map("_id")
   fullName          String
   gender            Gender?
-  dateOfBirth       DateTime? @db.Date
+  dateOfBirth       DateTime?
   city              String?
   lat               Float?
   lng               Float?
@@ -119,7 +121,7 @@ model UserProfile {
 }
 
 model OtpChallenge {
-  id         String     @id @default(uuid()) @db.Uuid
+  id         String     @id @map("_id") @default(uuid())
   identifier String
   purpose    OtpPurpose
   codeHash   String
@@ -133,8 +135,8 @@ model OtpChallenge {
 }
 
 model Session {
-  id           String    @id @default(uuid()) @db.Uuid
-  userId       String    @db.Uuid
+  id           String    @id @map("_id") @default(uuid())
+  userId       String
   tokenHash    String    @unique
   previousHash String?   @unique
   userAgent    String?
@@ -151,8 +153,8 @@ model Session {
 
 /// Append-only. The latest row per purpose is the current choice.
 model Consent {
-  id        String   @id @default(uuid()) @db.Uuid
-  userId    String   @db.Uuid
+  id        String   @id @map("_id") @default(uuid())
+  userId    String
   purpose   String
   version   String
   granted   Boolean
@@ -175,8 +177,8 @@ enum DataRequestStatus {
 }
 
 model DataRequest {
-  id           String            @id @default(uuid()) @db.Uuid
-  userId       String            @db.Uuid
+  id           String            @id @map("_id") @default(uuid())
+  userId       String
   type         DataRequestType
   status       DataRequestStatus @default(PENDING)
   scheduledFor DateTime
@@ -191,12 +193,12 @@ model DataRequest {
 // ───────────── Family & addresses ─────────────
 
 model FamilyMember {
-  id            String                @id @default(uuid()) @db.Uuid
-  ownerId       String                @db.Uuid
+  id            String                @id @map("_id") @default(uuid())
+  ownerId       String
   relation      String
   fullName      String
   gender        Gender
-  dateOfBirth   DateTime              @db.Date
+  dateOfBirth   DateTime
   bloodGroup    String?
   heightCm      Float?
   conditions    String[]              @default([])
@@ -224,9 +226,9 @@ model FamilyMember {
 
 /// Lets an account owner share one family profile with another registered user.
 model FamilyAccessGrant {
-  id              String       @id @default(uuid()) @db.Uuid
-  memberId        String       @db.Uuid
-  granteeId       String       @db.Uuid
+  id              String       @id @map("_id") @default(uuid())
+  memberId        String
+  granteeId       String
   canViewReports  Boolean      @default(false)
   canBook         Boolean      @default(false)
   canManageHealth Boolean      @default(false)
@@ -241,8 +243,8 @@ model FamilyAccessGrant {
 }
 
 model Address {
-  id        String    @id @default(uuid()) @db.Uuid
-  userId    String    @db.Uuid
+  id        String    @id @map("_id") @default(uuid())
+  userId    String
   label     String
   line1     String
   line2     String?
@@ -277,7 +279,7 @@ enum Modality {
 }
 
 model TestCategory {
-  id          String           @id @default(uuid()) @db.Uuid
+  id          String           @id @map("_id") @default(uuid())
   slug        String           @unique
   name        String
   description String           @default("")
@@ -293,7 +295,7 @@ model TestCategory {
 }
 
 model Parameter {
-  id              String             @id @default(uuid()) @db.Uuid
+  id              String             @id @map("_id") @default(uuid())
   code            String             @unique
   name            String
   group           String
@@ -309,8 +311,8 @@ model Parameter {
 }
 
 model ReferenceRange {
-  id          String    @id @default(uuid()) @db.Uuid
-  parameterId String    @db.Uuid
+  id          String    @id @map("_id") @default(uuid())
+  parameterId String
   gender      Gender?
   ageMin      Int       @default(0)
   ageMax      Int       @default(150)
@@ -323,12 +325,12 @@ model ReferenceRange {
 }
 
 model DiagnosticTest {
-  id                   String          @id @default(uuid()) @db.Uuid
+  id                   String          @id @map("_id") @default(uuid())
   slug                 String          @unique
   name                 String
   aliases              String[]        @default([])
   description          String
-  categoryId           String          @db.Uuid
+  categoryId           String
   modality             Modality?
   price                Int
   discountedPrice      Int
@@ -352,22 +354,23 @@ model DiagnosticTest {
 }
 
 model TestParameter {
-  testId      String         @db.Uuid
-  parameterId String         @db.Uuid
+  id String @id @default(uuid()) @map("_id")
+  testId      String
+  parameterId String
   test        DiagnosticTest @relation(fields: [testId], references: [id], onDelete: Cascade)
   parameter   Parameter      @relation(fields: [parameterId], references: [id], onDelete: Cascade)
 
-  @@id([testId, parameterId])
+  @@unique([testId, parameterId])
   @@map("test_parameters")
 }
 
 model TestPackage {
-  id              String             @id @default(uuid()) @db.Uuid
+  id              String             @id @map("_id") @default(uuid())
   slug            String             @unique
   name            String
   tagline         String             @default("")
   description     String
-  categoryId      String             @db.Uuid
+  categoryId      String
   price           Int
   discountedPrice Int
   sampleType      String
@@ -389,12 +392,13 @@ model TestPackage {
 }
 
 model PackageParameter {
-  packageId   String      @db.Uuid
-  parameterId String      @db.Uuid
+  id String @id @default(uuid()) @map("_id")
+  packageId   String
+  parameterId String
   package     TestPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
   parameter   Parameter   @relation(fields: [parameterId], references: [id], onDelete: Cascade)
 
-  @@id([packageId, parameterId])
+  @@unique([packageId, parameterId])
   @@map("package_parameters")
 }
 
@@ -404,7 +408,7 @@ enum LabKind {
 }
 
 model Laboratory {
-  id            String            @id @default(uuid()) @db.Uuid
+  id            String            @id @map("_id") @default(uuid())
   name          String
   kind          LabKind           @default(LAB)
   address       String
@@ -429,9 +433,9 @@ model Laboratory {
 }
 
 model ServiceArea {
-  pincode      String     @id
+  pincode      String     @id @map("_id")
   city         String
-  laboratoryId String     @db.Uuid
+  laboratoryId String
   laboratory   Laboratory @relation(fields: [laboratoryId], references: [id], onDelete: Cascade)
   collectors   CollectorArea[]
 
@@ -441,30 +445,32 @@ model ServiceArea {
 
 /// A collector without rows here covers the whole laboratory.
 model CollectorArea {
-  collectorId String          @db.Uuid
+  id String @id @default(uuid()) @map("_id")
+  collectorId String
   pincode     String
   collector   SampleCollector @relation(fields: [collectorId], references: [id], onDelete: Cascade)
   area        ServiceArea     @relation(fields: [pincode], references: [pincode], onDelete: Cascade)
 
-  @@id([collectorId, pincode])
+  @@unique([collectorId, pincode])
   @@index([pincode])
   @@map("collector_areas")
 }
 
 model CentreService {
-  laboratoryId String         @db.Uuid
-  testId       String         @db.Uuid
+  id String @id @default(uuid()) @map("_id")
+  laboratoryId String
+  testId       String
   price        Int
   laboratory   Laboratory     @relation(fields: [laboratoryId], references: [id], onDelete: Cascade)
   test         DiagnosticTest @relation(fields: [testId], references: [id], onDelete: Cascade)
 
-  @@id([laboratoryId, testId])
+  @@unique([laboratoryId, testId])
   @@map("centre_services")
 }
 
 model CollectionSlot {
-  id           String     @id @default(uuid()) @db.Uuid
-  laboratoryId String     @db.Uuid
+  id           String     @id @map("_id") @default(uuid())
+  laboratoryId String
   startAt      DateTime
   endAt        DateTime
   capacity     Int
@@ -512,16 +518,16 @@ enum PaymentStatus {
 }
 
 model Booking {
-  id                 String                 @id @default(uuid()) @db.Uuid
+  id                 String                 @id @map("_id") @default(uuid())
   code               String                 @unique
-  userId             String                 @db.Uuid
+  userId             String
   type               BookingType
   status             BookingStatus
-  laboratoryId       String                 @db.Uuid
-  slotId             String                 @db.Uuid
+  laboratoryId       String
+  slotId             String
   scheduledStart     DateTime
   scheduledEnd       DateTime
-  addressId          String?                @db.Uuid
+  addressId          String?
   addressSnapshot    Json?
   destLat            Float?
   destLng            Float?
@@ -532,12 +538,12 @@ model Booking {
   collectionFee      Int                    @default(0)
   tax                Int                    @default(0)
   total              Int
-  couponId           String?                @db.Uuid
+  couponId           String?
   paymentMethod      PaymentMethod
   collectionAttempts Int                    @default(0)
   paymentStatus      PaymentStatus          @default(PENDING)
   collectionCode     String
-  prescriptionId     String?                @db.Uuid
+  prescriptionId     String?
   notes              String?
   cancelReason       String?
   idempotencyKey     String
@@ -580,11 +586,11 @@ model Booking {
 }
 
 model BookingItem {
-  id        String          @id @default(uuid()) @db.Uuid
-  bookingId String          @db.Uuid
-  memberId  String          @db.Uuid
-  testId    String?         @db.Uuid
-  packageId String?         @db.Uuid
+  id        String          @id @map("_id") @default(uuid())
+  bookingId String
+  memberId  String
+  testId    String?
+  packageId String?
   name      String
   mrp       Int
   price     Int
@@ -601,10 +607,10 @@ model BookingItem {
 }
 
 model BookingStatusHistory {
-  id        String        @id @default(uuid()) @db.Uuid
-  bookingId String        @db.Uuid
+  id        String        @id @map("_id") @default(uuid())
+  bookingId String
   status    BookingStatus
-  actorId   String?       @db.Uuid
+  actorId   String?
   note      String?
   createdAt DateTime      @default(now())
   booking   Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
@@ -614,10 +620,10 @@ model BookingStatusHistory {
 }
 
 model SampleCollector {
-  id            String                @id @default(uuid()) @db.Uuid
-  userId        String                @unique @db.Uuid
+  id            String                @id @map("_id") @default(uuid())
+  userId        String                @unique
   employeeCode  String                @unique
-  laboratoryId  String                @db.Uuid
+  laboratoryId  String
   vehicle       String?
   certification String?
   rating        Float                 @default(0)
@@ -643,9 +649,9 @@ enum AssignmentStatus {
 }
 
 model CollectorAssignment {
-  id          String           @id @default(uuid()) @db.Uuid
-  bookingId   String           @db.Uuid
-  collectorId String           @db.Uuid
+  id          String           @id @map("_id") @default(uuid())
+  bookingId   String
+  collectorId String
   status      AssignmentStatus @default(ASSIGNED)
   assignedAt  DateTime         @default(now())
   acceptedAt  DateTime?
@@ -659,9 +665,9 @@ model CollectorAssignment {
 }
 
 model CollectorLocation {
-  id          BigInt          @id @default(autoincrement())
-  collectorId String          @db.Uuid
-  bookingId   String          @db.Uuid
+  id          String          @id @map("_id") @default(uuid())
+  collectorId String
+  bookingId   String
   lat         Float
   lng         Float
   accuracy    Float?
@@ -686,10 +692,10 @@ enum SampleStatus {
 }
 
 model Sample {
-  id              String       @id @default(uuid()) @db.Uuid
-  bookingId       String       @db.Uuid
-  memberId        String       @db.Uuid
-  laboratoryId    String       @db.Uuid
+  id              String       @id @map("_id") @default(uuid())
+  bookingId       String
+  memberId        String
+  laboratoryId    String
   sampleType      String
   barcode         String?      @unique
   status          SampleStatus @default(PENDING)
@@ -711,9 +717,9 @@ enum PrescriptionStatus {
 }
 
 model Prescription {
-  id               String             @id @default(uuid()) @db.Uuid
-  userId           String             @db.Uuid
-  memberId         String?            @db.Uuid
+  id               String             @id @map("_id") @default(uuid())
+  userId           String
+  memberId         String?
   fileKey          String
   fileName         String
   mimeType         String
@@ -747,11 +753,11 @@ enum ResultFlag {
 }
 
 model LabReport {
-  id               String            @id @default(uuid()) @db.Uuid
+  id               String            @id @map("_id") @default(uuid())
   code             String            @unique
-  bookingId        String?           @db.Uuid
-  memberId         String            @db.Uuid
-  laboratoryId     String            @db.Uuid
+  bookingId        String?
+  memberId         String
+  laboratoryId     String
   title            String
   status           ReportStatus      @default(DRAFT)
   isDemo           Boolean           @default(false)
@@ -764,10 +770,10 @@ model LabReport {
   verificationCode String            @unique
   aiSummary        Json?
   /// The person who verifies must be someone else than these two.
-  enteredById      String?           @db.Uuid
-  submittedById    String?           @db.Uuid
+  enteredById      String?
+  submittedById    String?
   submittedAt      DateTime?
-  verifiedById     String?           @db.Uuid
+  verifiedById     String?
   reviewNote       String?
   urgent           Boolean           @default(false)
   createdAt        DateTime          @default(now())
@@ -784,9 +790,9 @@ model LabReport {
 }
 
 model ReportParameter {
-  id          String     @id @default(uuid()) @db.Uuid
-  reportId    String     @db.Uuid
-  parameterId String     @db.Uuid
+  id          String     @id @map("_id") @default(uuid())
+  reportId    String
+  parameterId String
   name        String
   group       String
   value       Float?
@@ -805,8 +811,8 @@ model ReportParameter {
 }
 
 model ReportShare {
-  id        String    @id @default(uuid()) @db.Uuid
-  reportId  String    @db.Uuid
+  id        String    @id @map("_id") @default(uuid())
+  reportId  String
   tokenHash String    @unique
   expiresAt DateTime
   maxViews  Int       @default(10)
@@ -838,8 +844,8 @@ enum DataSource {
 }
 
 model HealthMetric {
-  id         String       @id @default(uuid()) @db.Uuid
-  memberId   String       @db.Uuid
+  id         String       @id @map("_id") @default(uuid())
+  memberId   String
   type       MetricType
   value      Float
   value2     Float?
@@ -861,12 +867,12 @@ enum GoalType {
 }
 
 model HealthGoal {
-  id         String       @id @default(uuid()) @db.Uuid
-  memberId   String       @db.Uuid
+  id         String       @id @map("_id") @default(uuid())
+  memberId   String
   type       GoalType
   startValue Float?
   target     Float
-  targetDate DateTime?    @db.Date
+  targetDate DateTime?
   createdAt  DateTime     @default(now())
   updatedAt  DateTime     @updatedAt
   member     FamilyMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
@@ -876,9 +882,9 @@ model HealthGoal {
 }
 
 model DailyActivity {
-  id        String       @id @default(uuid()) @db.Uuid
-  memberId  String       @db.Uuid
-  date      DateTime     @db.Date
+  id        String       @id @map("_id") @default(uuid())
+  memberId  String
+  date      DateTime
   steps     Int          @default(0)
   distanceM Int          @default(0)
   calories  Int          @default(0)
@@ -891,9 +897,9 @@ model DailyActivity {
 }
 
 model LifestyleLog {
-  id               String       @id @default(uuid()) @db.Uuid
-  memberId         String       @db.Uuid
-  date             DateTime     @db.Date
+  id               String       @id @map("_id") @default(uuid())
+  memberId         String
+  date             DateTime
   sleepHours       Float?
   waterGlasses     Int?
   fruitVegServings Int?
@@ -908,9 +914,9 @@ model LifestyleLog {
 }
 
 model HealthScore {
-  id           String       @id @default(uuid()) @db.Uuid
-  memberId     String       @db.Uuid
-  date         DateTime     @db.Date
+  id           String       @id @map("_id") @default(uuid())
+  memberId     String
+  date         DateTime
   score        Int
   coverage     Int
   components   Json
@@ -938,8 +944,8 @@ enum ConsultationStatus {
 }
 
 model Doctor {
-  id              String               @id @default(uuid()) @db.Uuid
-  userId          String?              @unique @db.Uuid
+  id              String               @id @map("_id") @default(uuid())
+  userId          String?              @unique
   kind            DoctorKind
   name            String
   specialization  String
@@ -963,8 +969,8 @@ model Doctor {
 }
 
 model DoctorAvailability {
-  id          String @id @default(uuid()) @db.Uuid
-  doctorId    String @db.Uuid
+  id          String @id @map("_id") @default(uuid())
+  doctorId    String
   weekday     Int
   startMinute Int
   endMinute   Int
@@ -976,11 +982,11 @@ model DoctorAvailability {
 }
 
 model Consultation {
-  id            String             @id @default(uuid()) @db.Uuid
+  id            String             @id @map("_id") @default(uuid())
   code          String             @unique
-  userId        String             @db.Uuid
-  memberId      String             @db.Uuid
-  doctorId      String             @db.Uuid
+  userId        String
+  memberId      String
+  doctorId      String
   startAt       DateTime
   endAt         DateTime
   status        ConsultationStatus
@@ -989,10 +995,10 @@ model Consultation {
   paymentStatus PaymentStatus      @default(PENDING)
   shareReports  Boolean            @default(false)
   doctorNotes   String?
-  followUpOn    DateTime?          @db.Date
-  followUpOfId  String?            @db.Uuid
+  followUpOn    DateTime?
+  followUpOfId  String?
   /// The free call that comes with a report. One per report, enforced by a partial unique index.
-  freeForReportId String?          @db.Uuid
+  freeForReportId String?
   cancelReason  String?
   roomName      String?
   holdExpiresAt DateTime?
@@ -1000,7 +1006,7 @@ model Consultation {
   user          User               @relation(fields: [userId], references: [id])
   member        FamilyMember       @relation(fields: [memberId], references: [id])
   doctor        Doctor             @relation(fields: [doctorId], references: [id])
-  followUpOf    Consultation?      @relation("FollowUp", fields: [followUpOfId], references: [id])
+  followUpOf    Consultation?      @relation("FollowUp", fields: [followUpOfId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   followUps     Consultation[]     @relation("FollowUp")
   payments      Payment[]
   dietPlan      DietPlan?
@@ -1012,17 +1018,17 @@ model Consultation {
 }
 
 model DietPlan {
-  id             String        @id @default(uuid()) @db.Uuid
-  memberId       String        @db.Uuid
-  doctorId       String        @db.Uuid
-  consultationId String?       @unique @db.Uuid
+  id             String        @id @map("_id") @default(uuid())
+  memberId       String
+  doctorId       String
+  consultationId String?       @unique
   title          String
   goal           String
   dailyCalories  Int
   meals          Json
   guidelines     String[]
-  startDate      DateTime      @db.Date
-  endDate        DateTime      @db.Date
+  startDate      DateTime
+  endDate        DateTime
   isDemo         Boolean       @default(false)
   createdAt      DateTime      @default(now())
   member         FamilyMember  @relation(fields: [memberId], references: [id], onDelete: Cascade)
@@ -1042,11 +1048,11 @@ enum PaymentProvider {
 }
 
 model Payment {
-  id                String          @id @default(uuid()) @db.Uuid
-  userId            String          @db.Uuid
-  bookingId         String?         @db.Uuid
-  consultationId    String?         @db.Uuid
-  subscriptionId    String?         @db.Uuid
+  id                String          @id @map("_id") @default(uuid())
+  userId            String
+  bookingId         String?
+  consultationId    String?
+  subscriptionId    String?
   provider          PaymentProvider
   providerOrderId   String?         @unique
   providerPaymentId String?         @unique
@@ -1076,14 +1082,14 @@ enum RefundStatus {
 }
 
 model Refund {
-  id               String       @id @default(uuid()) @db.Uuid
-  paymentId        String       @db.Uuid
+  id               String       @id @map("_id") @default(uuid())
+  paymentId        String
   amount           Int
   reason           String
   status           RefundStatus @default(PENDING)
   providerRefundId String?
   failureReason    String?
-  createdById      String?      @db.Uuid
+  createdById      String?
   createdAt        DateTime     @default(now())
   payment          Payment      @relation(fields: [paymentId], references: [id])
 
@@ -1092,7 +1098,7 @@ model Refund {
 }
 
 model WebhookEvent {
-  id         String   @id
+  id         String   @id @map("_id")
   provider   String
   receivedAt DateTime @default(now())
 
@@ -1105,7 +1111,7 @@ enum CouponType {
 }
 
 model Coupon {
-  id               String             @id @default(uuid()) @db.Uuid
+  id               String             @id @map("_id") @default(uuid())
   code             String             @unique
   title            String
   description      String             @default("")
@@ -1122,7 +1128,7 @@ model Coupon {
   subscriberOnly   Boolean            @default(false)
   listed           Boolean            @default(true)
   active           Boolean            @default(true)
-  userId           String?            @db.Uuid
+  userId           String?
   user             User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
   bookings         Booking[]
   redemptions      CouponRedemption[]
@@ -1132,10 +1138,10 @@ model Coupon {
 }
 
 model CouponRedemption {
-  id        String   @id @default(uuid()) @db.Uuid
-  couponId  String   @db.Uuid
-  userId    String   @db.Uuid
-  bookingId String   @unique @db.Uuid
+  id        String   @id @map("_id") @default(uuid())
+  couponId  String
+  userId    String
+  bookingId String   @unique
   createdAt DateTime @default(now())
   coupon    Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1146,7 +1152,7 @@ model CouponRedemption {
 }
 
 model Offer {
-  id         String   @id @default(uuid()) @db.Uuid
+  id         String   @id @map("_id") @default(uuid())
   title      String
   subtitle   String
   ctaLabel   String   @default("Book now")
@@ -1162,7 +1168,7 @@ model Offer {
 }
 
 model SubscriptionPlan {
-  id              String         @id @default(uuid()) @db.Uuid
+  id              String         @id @map("_id") @default(uuid())
   slug            String         @unique
   name            String
   description     String
@@ -1184,9 +1190,9 @@ enum SubscriptionStatus {
 }
 
 model Subscription {
-  id        String             @id @default(uuid()) @db.Uuid
-  userId    String             @db.Uuid
-  planId    String             @db.Uuid
+  id        String             @id @map("_id") @default(uuid())
+  userId    String
+  planId    String
   status    SubscriptionStatus
   startsAt  DateTime?
   endsAt    DateTime?
@@ -1203,8 +1209,8 @@ model Subscription {
 // ───────────── Engagement ─────────────
 
 model Notification {
-  id        String    @id @default(uuid()) @db.Uuid
-  userId    String    @db.Uuid
+  id        String    @id @map("_id") @default(uuid())
+  userId    String
   type      String
   title     String
   body      String
@@ -1218,8 +1224,8 @@ model Notification {
 }
 
 model PushToken {
-  token     String   @id
-  userId    String   @db.Uuid
+  token     String   @id @map("_id")
+  userId    String
   platform  String
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1229,13 +1235,13 @@ model PushToken {
 }
 
 model Reminder {
-  id          String    @id @default(uuid()) @db.Uuid
-  userId      String    @db.Uuid
+  id          String    @id @map("_id") @default(uuid())
+  userId      String
   title       String
   minuteOfDay Int
   weekdays    Int[]
   active      Boolean   @default(true)
-  lastSentOn  DateTime? @db.Date
+  lastSentOn  DateTime?
   createdAt   DateTime  @default(now())
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -1245,7 +1251,7 @@ model Reminder {
 }
 
 model ArticleCategory {
-  id       String    @id @default(uuid()) @db.Uuid
+  id       String    @id @map("_id") @default(uuid())
   slug     String    @unique
   name     String
   articles Article[]
@@ -1260,12 +1266,12 @@ enum ArticleStatus {
 }
 
 model Article {
-  id          String            @id @default(uuid()) @db.Uuid
+  id          String            @id @map("_id") @default(uuid())
   slug        String            @unique
   title       String
   summary     String
   body        String
-  categoryId  String            @db.Uuid
+  categoryId  String
   author      String
   theme       String            @default("teal")
   icon        String            @default("leaf")
@@ -1284,31 +1290,33 @@ model Article {
 }
 
 model ArticleBookmark {
-  userId    String   @db.Uuid
-  articleId String   @db.Uuid
+  id String @id @default(uuid()) @map("_id")
+  userId    String
+  articleId String
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
 
-  @@id([userId, articleId])
+  @@unique([userId, articleId])
   @@map("article_bookmarks")
 }
 
 model ArticleRead {
-  userId    String   @db.Uuid
-  articleId String   @db.Uuid
+  id String @id @default(uuid()) @map("_id")
+  userId    String
+  articleId String
   readAt    DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
 
-  @@id([userId, articleId])
+  @@unique([userId, articleId])
   @@map("article_reads")
 }
 
 model ChatbotConversation {
-  id        String           @id @default(uuid()) @db.Uuid
-  userId    String           @db.Uuid
-  memberId  String?          @db.Uuid
+  id        String           @id @map("_id") @default(uuid())
+  userId    String
+  memberId  String?
   title     String
   createdAt DateTime         @default(now())
   updatedAt DateTime         @updatedAt
@@ -1326,8 +1334,8 @@ enum ChatRole {
 }
 
 model ChatbotMessage {
-  id             String              @id @default(uuid()) @db.Uuid
-  conversationId String              @db.Uuid
+  id             String              @id @map("_id") @default(uuid())
+  conversationId String
   role           ChatRole
   content        String
   actions        Json?
@@ -1346,12 +1354,12 @@ enum TicketStatus {
 }
 
 model SupportTicket {
-  id        String          @id @default(uuid()) @db.Uuid
+  id        String          @id @map("_id") @default(uuid())
   code      String          @unique
-  userId    String          @db.Uuid
+  userId    String
   subject   String
   category  String
-  bookingId String?         @db.Uuid
+  bookingId String?
   status    TicketStatus    @default(OPEN)
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
@@ -1364,9 +1372,9 @@ model SupportTicket {
 }
 
 model TicketMessage {
-  id        String        @id @default(uuid()) @db.Uuid
-  ticketId  String        @db.Uuid
-  authorId  String?       @db.Uuid
+  id        String        @id @map("_id") @default(uuid())
+  ticketId  String
+  authorId  String?
   fromStaff Boolean       @default(false)
   body      String
   createdAt DateTime      @default(now())
@@ -1379,8 +1387,8 @@ model TicketMessage {
 // ───────────── Platform ─────────────
 
 model AuditLog {
-  id        BigInt   @id @default(autoincrement())
-  actorId   String?  @db.Uuid
+  id        String   @id @map("_id") @default(uuid())
+  actorId   String?
   actorRole String?
   action    String
   entity    String
@@ -1403,7 +1411,7 @@ enum JobStatus {
 }
 
 model Job {
-  id          String    @id @default(uuid()) @db.Uuid
+  id          String    @id @map("_id") @default(uuid())
   type        String
   payload     Json
   status      JobStatus @default(QUEUED)

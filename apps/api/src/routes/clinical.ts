@@ -5,12 +5,14 @@ import {
   lifestyleSchema, metricSchema, shareSchema,
 } from '@healthician/shared'
 import { accessibleMemberIds, allow, doctorFor, hasConsent, limiter, memberAccess, type MemberScope } from '../auth'
-import { audit, badRequest, conflict, db, env, forbidden, h, id, must, randomToken, readableCode, sha256, signLink, type Prisma, type Tx } from '../core'
+import { AppError, audit, badRequest, conflict, db, env, log, forbidden, h, id, must, randomToken, readableCode, sha256, signLink, type Prisma, type Tx } from '../core'
+import { lock } from '../database'
 import { videoJoinUrl, videoOn } from '../integrations'
 import { explainReport, type ReportForAi } from '../services/ai'
 import { activityFromSteps, refreshScore } from '../services/health'
 import { notify, runTx } from '../services/notify'
 import { consultationScheduled, queueRefund, startPayment } from '../services/payments'
+import { emailReport } from '../services/reports'
 
 const me = (req: Express.Request) => req.user!.id
 const day = (key: string) => new Date(`${key}T00:00:00.000Z`)
@@ -110,6 +112,19 @@ reportRoutes.get('/:id/pdf-link', h(async (req) => {
   await audit(req, 'report.downloaded', 'lab_report', r.id)
   return { url: `${env.PUBLIC_API_URL}/files/${signLink({ kind: 'report', id: r.id }, 300)}` }
 }))
+/** Goes only to the confirmed email of the person asking. A typed-in address could send results to a stranger. */
+reportRoutes.post('/:id/email', limiter('report-email', 60 * 60_000, 10, true), h(async (req) => {
+  const r = await myReport(me(req), id(req))
+  const u = await db.user.findUniqueOrThrow({ where: { id: me(req) }, select: { email: true, emailVerifiedAt: true } })
+  if (!u.email || !u.emailVerifiedAt) throw badRequest('Add and confirm your email in Account details first', 'EMAIL_UNCONFIRMED')
+  const sent = await emailReport(r.id, u.email).catch((err) => {
+    log.error({ err }, 'report email failed')
+    throw new AppError(503, 'EMAIL_FAILED', 'We could not send the email right now. Please try again shortly.')
+  })
+  if (!sent) throw new AppError(503, 'EMAIL_OFF', 'Email is not connected on this server yet. You can open the PDF instead.')
+  await audit(req, 'report.emailed', 'lab_report', r.id)
+  return { sent: true }
+}))
 const ownReport = async (userId: string, rid: string) => {
   const r = await myReport(userId, rid)
   if (r.member.ownerId !== userId) throw forbidden('Only the account owner can share this report')
@@ -188,11 +203,13 @@ healthRoutes.put('/activity', h(async (req) => {
   const m = await member(req)
   const v = z.array(activitySchema).min(1).max(92).parse(Array.isArray(req.body) ? req.body : [req.body])
   const weight = await db.healthMetric.findFirst({ where: { memberId: m.id, type: 'WEIGHT' }, orderBy: { measuredAt: 'desc' } })
-  await db.$transaction(v.map((a) => {
-    notFuture(a.date)
-    const data = { steps: a.steps, source: a.source, ...activityFromSteps(a.steps, m.heightCm, weight?.value ?? null) }
-    return db.dailyActivity.upsert({ where: { memberId_date: { memberId: m.id, date: day(a.date) } }, create: { memberId: m.id, date: day(a.date), ...data }, update: data })
-  }))
+  v.forEach((a) => notFuture(a.date))
+  await db.$transaction(async (tx) => {
+    for (const a of v) {
+      const data = { steps: a.steps, source: a.source, ...activityFromSteps(a.steps, m.heightCm, weight?.value ?? null) }
+      await tx.dailyActivity.upsert({ where: { memberId_date: { memberId: m.id, date: day(a.date) } }, create: { memberId: m.id, date: day(a.date), ...data }, update: data })
+    }
+  })
 }))
 healthRoutes.put('/lifestyle', h(async (req) => {
   const m = await member(req)
@@ -244,11 +261,11 @@ consultationRoutes.post('/', limiter('consult', 60_000, 10, true), h(async (req,
   if (report) await memberAccess(me(req), v.memberId, 'reports')
   const c = await runTx(async (tx, after) => {
     if (report) {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${report.id}, 3))`
+      await lock(tx, `free-call:${report.id}`)
       const free = await freeCallFor(report, tx)
       if (!free || free.consultationId) throw conflict('The free call for this report was already used or has ended', 'FREE_CALL_USED')
     }
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${doctor.id}, 2))`
+    await lock(tx, `doctor:${doctor.id}`)
     const slot = (await doctorSlots(doctor.id, istDateKey(startAt))).find((s) => s.startAt.getTime() === startAt.getTime())
     if (!slot?.available) throw conflict('That time was just taken. Please choose another.', 'SLOT_UNAVAILABLE')
     // Clears a lapsed hold on the same slot, which the unique index would otherwise reject.

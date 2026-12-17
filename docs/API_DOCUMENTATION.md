@@ -158,6 +158,7 @@ Generated from the route files. Everything except `/auth` and `/catalog` needs a
 - `GET /reports/:id`
 - `POST /reports/:id/explain`
 - `GET /reports/:id/pdf-link`
+- `POST /reports/:id/email` (sends the locked PDF to your own confirmed email)
 - `GET /reports/:id/shares`
 - `POST /reports/:id/shares`
 - `DELETE /reports/:id/shares/:shareId`

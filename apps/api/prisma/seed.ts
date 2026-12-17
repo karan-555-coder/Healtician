@@ -1,6 +1,7 @@
 import crypto from 'node:crypto'
 import { CONSENT_VERSION, DEFAULT_ROLE_PERMISSIONS, PERMISSIONS, ROLES, ROLE_LABELS, flagFor, istDateKey, type RoleKey } from '@healthician/shared'
 import { db, demoMode, hashPassword, readableCode } from '../src/core'
+import { createMissing } from '../src/database'
 import { activityFromSteps } from '../src/services/health'
 import { ensureSlots } from '../src/services/bookings'
 import { pickRange, publishReport } from '../src/services/reports'
@@ -105,7 +106,7 @@ const seedNorthCrew = async () => {
   const lab = await db.laboratory.findFirst({ where: { name: 'Healthician Lab, Gurugram' } })
   if (!lab) return
   const all = Object.entries(northPincodes).flatMap(([city, pins]) => pins.split(' ').map((pincode) => ({ pincode, city, laboratoryId: lab.id })))
-  await db.serviceArea.createMany({ data: all, skipDuplicates: true })
+  await createMissing(db, 'serviceArea', all, { pincode: { in: all.map((a) => a.pincode) } }, (a) => a.pincode)
   for (const [city, pins] of Object.entries(northPincodes)) await db.serviceArea.updateMany({ where: { laboratoryId: lab.id, pincode: { in: pins.split(' ') } }, data: { city } })
 
   // The two sign-ins in the guide cover the demo customer's addresses.

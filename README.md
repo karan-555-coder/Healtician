@@ -1,6 +1,6 @@
 # Healthician
 
-A diagnostics and wellness platform: book lab tests and scans, follow the sample collector live, read reports, track health, talk to doctors. It has a customer and collector mobile app, an API with a PostgreSQL database, and an admin website for staff.
+A diagnostics and wellness platform: book lab tests and scans, follow the sample collector live, read reports, track health, talk to doctors. It has a customer and collector mobile app, an API with a MongoDB database, and an admin website for staff.
 
 It is an independent build, inspired by the feature set of Indian diagnostics apps. It contains no code, artwork or text from any of them. The name is set in one place (`packages/shared/src/domain.ts`). **Choose your own name before launch**, because "Healthician" is close to an existing brand.
 
@@ -10,14 +10,14 @@ You need Node 22.18 or newer. Docker is not needed for development.
 
 ```bash
 npm install
-npm run db:start        # terminal 1: a real PostgreSQL on port 5433
-npm run setup           # once: tables and demo data
-npm run dev:api         # terminal 2: http://localhost:4000
-npm run dev:admin       # terminal 3: http://localhost:5173
-npm run dev:mobile      # terminal 4: press w for the browser, or scan the code with Expo Go
+# Put your MongoDB Atlas address in apps/api/.env, or run "npm run db:start" in another terminal to work offline
+npm run setup           # once: collections and demo data
+npm run dev:api         # terminal 1: http://localhost:4000
+npm run dev:admin       # terminal 2: http://localhost:5173
+npm run dev:mobile      # terminal 3: press w for the browser, or scan the code with Expo Go
 ```
 
-If the database does not start on Windows, see [ENVIRONMENT_SETUP](docs/ENVIRONMENT_SETUP.md#windows-database-crash).
+For the database address and problems connecting, see [ENVIRONMENT_SETUP](docs/ENVIRONMENT_SETUP.md#database).
 
 ## Demo accounts
 

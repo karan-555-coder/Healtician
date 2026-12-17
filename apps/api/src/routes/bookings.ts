@@ -121,7 +121,9 @@ bookingRoutes.post('/:id/rate', h(async (req) => {
     const { count } = await tx.booking.updateMany({ where: { id: b.id, rating: null }, data: { rating: v.rating, ratingComment: v.comment } })
     if (!count) throw conflict('You already rated this visit')
     const a = await tx.collectorAssignment.findFirst({ where: { bookingId: b.id, status: 'COMPLETED' } })
-    if (a) await tx.$executeRaw`UPDATE sample_collectors SET rating = (rating * "ratingCount" + ${v.rating}) / ("ratingCount" + 1), "ratingCount" = "ratingCount" + 1 WHERE id = ${a.collectorId}::uuid`
+    if (!a) return
+    const c = await tx.sampleCollector.findUniqueOrThrow({ where: { id: a.collectorId } })
+    await tx.sampleCollector.update({ where: { id: c.id }, data: { rating: (c.rating * c.ratingCount + v.rating) / (c.ratingCount + 1), ratingCount: c.ratingCount + 1 } })
   })
 }))
 

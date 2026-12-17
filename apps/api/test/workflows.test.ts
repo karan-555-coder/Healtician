@@ -1,8 +1,11 @@
 import crypto from 'node:crypto'
+import net from 'node:net'
 import request from 'supertest'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { env } from '../src/core'
 import { runDueJobs } from '../src/jobs'
 import { transition, visitNoticeAt } from '../src/services/bookings'
+import { createDrafts, publishReport } from '../src/services/reports'
 import { simulateTick } from '../src/services/tracking'
 import { northPincodes } from '../prisma/north-pincodes'
 import { Client, app, dayFromNow, db, freeSlot, login, newCustomer, newPhone, orderFor, pathOf, staffLogin } from './helpers'
@@ -348,6 +351,91 @@ describe('home collection, start to finish', () => {
   })
 })
 
+describe('reports by email', () => {
+  const inbox: { to: string; raw: string }[] = []
+  let refuse = false
+  // Just enough of a mail server to receive what nodemailer really sends.
+  const server = net.createServer((s) => {
+    let buf = '', to = '', data = false
+    s.on('error', () => {})
+    s.write('220 test\r\n')
+    s.on('data', (chunk) => {
+      buf += chunk
+      for (;;) {
+        const end = data ? '\r\n.\r\n' : '\r\n', at = buf.indexOf(end)
+        if (at < 0) return
+        const line = buf.slice(0, at)
+        buf = buf.slice(at + end.length)
+        if (data) { inbox.push({ to, raw: line }); data = false; s.write('250 ok\r\n'); continue }
+        if (/^RCPT/i.test(line)) to = /<(.+)>/.exec(line)![1]!
+        if (/^DATA/i.test(line)) data = true
+        s.write(data ? '354 go\r\n' : /^RCPT/i.test(line) && refuse ? `550 ${to} is unknown\r\n` : '250 ok\r\n')
+      }
+    })
+  })
+  beforeAll(async () => {
+    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+    Object.assign(env, { SMTP_HOST: '127.0.0.1', SMTP_PORT: (server.address() as net.AddressInfo).port })
+  })
+  afterAll(() => {
+    env.SMTP_HOST = undefined
+    server.close()
+  })
+
+  const confirmed = async () => {
+    const who = await newCustomer(), email = `m${crypto.randomUUID()}@example.com`
+    await db.user.update({ where: { id: who.userId }, data: { email, emailVerifiedAt: new Date() } })
+    return { ...who, email }
+  }
+  /** A signed report on a real booking, without walking through the visit again. */
+  const published = async (who: Awaited<ReturnType<typeof newCustomer>>, bookedBy = who.userId) => {
+    const b = await who.c.post('/bookings', await orderFor(who, 'tsh'))
+    await db.booking.update({ where: { id: b.id }, data: { status: 'TESTING', userId: bookedBy } })
+    await db.$transaction((tx) => createDrafts(tx, b.id))
+    const r = await db.labReport.findFirstOrThrow({ where: { bookingId: b.id } })
+    await db.reportParameter.updateMany({ where: { reportId: r.id }, data: { value: 2 } })
+    await db.labReport.update({ where: { id: r.id }, data: { signedBy: 'Dr. Test' } })
+    await publishReport(r.id, null)
+    await jobsNow()
+    return r
+  }
+  const mailsTo = (email: string) => inbox.filter((m) => m.to === email)
+  const pdfIn = (raw: string) => Buffer.from(/filename="?RPT\w+\.pdf"?[\s\S]*?\r\n\r\n([A-Za-z0-9+/=\r\n]+)/.exec(raw)?.[1] ?? '', 'base64').toString('latin1')
+
+  it('attaches the locked PDF once it is signed, and again on request', async () => {
+    const who = await confirmed(), r = await published(who)
+    expect(mailsTo(who.email)).toHaveLength(1)
+    expect(pdfIn(mailsTo(who.email)[0]!.raw)).toMatch(/^%PDF-[\s\S]*\/Encrypt/)
+    expect(await who.c.post(`/reports/${r.id}/email`)).toEqual({ sent: true })
+    expect(mailsTo(who.email)).toHaveLength(2)
+    const stranger = await confirmed()
+    expect((await stranger.c.raw.post(`/reports/${r.id}/email`)).status, 'nobody can email themselves another report').toBe(404)
+    expect(mailsTo(stranger.email)).toHaveLength(0)
+  })
+
+  it('sends only a notice to someone who may not see the results', async () => {
+    const booker = await confirmed(), patient = await newCustomer()
+    await published(patient, booker.userId)
+    expect(mailsTo(booker.email)).toHaveLength(1)
+    expect(mailsTo(booker.email)[0]!.raw).not.toContain('.pdf')
+  })
+
+  it('needs a confirmed email, and says so when sending fails or is off', async () => {
+    const who = await newCustomer({ email: `u${Date.now()}@example.com` }), r = await published(who)
+    const ask = async () => (await who.c.raw.post(`/reports/${r.id}/email`)).body.error?.code
+    expect(inbox.some((m) => m.to.startsWith('u')), 'an unconfirmed address gets nothing').toBe(false)
+    expect(await ask()).toBe('EMAIL_UNCONFIRMED')
+    await db.user.update({ where: { id: who.userId }, data: { emailVerifiedAt: new Date() } })
+    refuse = true
+    expect(await ask()).toBe('EMAIL_FAILED')
+    refuse = false
+    const host = env.SMTP_HOST
+    env.SMTP_HOST = undefined
+    expect(await ask()).toBe('EMAIL_OFF')
+    env.SMTP_HOST = host
+  })
+})
+
 describe('changes before testing', () => {
   const couple = async (over: Record<string, unknown> = {}) => {
     const who = await newCustomer()
@@ -404,7 +492,8 @@ describe('changes before testing', () => {
 describe('promises and notices', () => {
   const titles = async (c: Client) => (await c.get('/notifications')).items.map((n: any) => n.title)
   const runNow = async (type: string, bookingId: string) => {
-    await db.job.updateMany({ where: { type, status: 'QUEUED', payload: { path: ['bookingId'], equals: bookingId } }, data: { runAt: new Date(0) } })
+    const jobs = (await db.job.findMany({ where: { type, status: 'QUEUED' } })).filter((j) => (j.payload as { bookingId?: string }).bookingId === bookingId)
+    await db.job.updateMany({ where: { id: { in: jobs.map((j) => j.id) } }, data: { runAt: new Date(0) } })
     await runDueJobs()
   }
   it('names the collector on the day, and says when a report is late', async () => {
@@ -701,9 +790,7 @@ describe('links and jobs', () => {
     expect(r.text).not.toContain('<h1>fake')
     expect((await request(app).get('/files/rubbish')).status).toBe(403)
   })
-  it('does not run a job before its time, whatever the database time zone', async () => {
-    const [tz] = await db.$queryRaw<{ tz: string }[]>`SELECT current_setting('TimeZone') AS tz`
-    expect(tz!.tz).toBe('UTC')
+  it('does not run a job before its time', async () => {
     const job = await db.job.create({ data: { type: 'noop', payload: {}, runAt: new Date(Date.now() + 10 * 60_000) } })
     await runDueJobs()
     expect((await db.job.findUniqueOrThrow({ where: { id: job.id } })).status).toBe('QUEUED')

@@ -37,7 +37,7 @@ The steps follow what Healthians describes in public: its app listing, interview
 3. The collector takes the samples and types the barcodes, cold box number and temperature. There is no scanning yet.
 4. The laboratory records the box temperature on arrival. Outside the safe range it must write down its decision.
 5. The laboratory enters results. A pathologist, always a different person, signs them or sends them back.
-6. The customer gets the report, one free call within 14 days, a printed copy if ordered, and a reminder after 180 days.
+6. The customer gets the report in the app and, if their email is confirmed, as a locked PDF by email. They also get one free call within 14 days, a printed copy if ordered, and a reminder after 180 days.
 
 **Area covered.** All 463 pincodes in Delhi, Noida and Greater Noida, Ghaziabad and Haryana, from the India Post directory in `apps/api/prisma/north-pincodes.ts`. The demo adds one invented phlebotomist for each, marked "(demo)", with the placeholder phone `9000` plus the pincode. All samples go to the Gurugram laboratory. Check with a pathologist that samples from far districts such as Sirsa can reach it in time.
 
@@ -45,13 +45,14 @@ A booking can be cancelled until testing starts, as a whole or for one person.
 
 **Our own assumptions, to confirm or change** (all in `packages/shared/src/domain.ts` except the reminder, which is in `apps/api/src/services/reports.ts`): ₹100 for a printed copy, 14 days for the free call, 180 days for the reminder, 2 to 8 °C for the box, full refund until testing starts. The laboratory director must confirm the temperature range for each sample type.
 
-**Not built:** live temperature from the box (needs hardware), a partner or affiliate app, the PDF as an email attachment.
+**Not built:** live temperature from the box (needs hardware), a partner or affiliate app.
 
 ## What was tested
 
 | Area | How | Result |
 |---|---|---|
-| API | 77 automated tests on a real PostgreSQL | Pass |
+| API | 87 automated tests on a real MongoDB | Pass |
+| API on MongoDB Atlas | The built API on 18 December: cash booking to published report and PDF, sandbox payment, refund, repeated taps, five people after one place | Pass |
 | Type checks and production builds | All workspaces | Pass |
 | Clean install and production start of the API | By hand, with the Dockerfile's steps | Pass |
 | Admin website | By hand in Chrome: every page, at 1440 and 390 px; one booking from order to published report; refunds, support, prescriptions, staff, roles, catalogue | Pass |
@@ -62,8 +63,8 @@ A booking can be cancelled until testing starts, as a whole or for one person.
 ## Not tested
 
 - **Any real phone or emulator**, native builds, camera, GPS, push, pedometer
-- Real Razorpay, MSG91, Resend, Daily.co, Claude, S3, OSRM or Redis. No accounts were available, so these connections have never made a real call
-- Docker images, the CI pipeline, the backup and restore scripts. Docker and the PostgreSQL tools are not on the development computer
+- Real Razorpay, MSG91, a real mail provider (SMTP is tested against a local server only), Resend, Daily.co, Claude, S3, OSRM or Redis. No accounts were available, so these connections have never made a real call
+- Docker images, the CI pipeline, the backup and restore scripts. Docker and the MongoDB tools are not on the development computer
 - Load, outside penetration testing, screen readers
 - There are no automated tests for the two front ends
 
@@ -72,7 +73,7 @@ A booking can be cancelled until testing starts, as a whole or for one person.
 | Needed | For |
 |---|---|
 | A name, logo and domain | "Healthician" is close to an existing brand |
-| Razorpay, MSG91 (with DLT approval) and Resend accounts | Payments, sign-in codes, recovery. **Without MSG91 nobody can sign in by phone in production** |
+| Razorpay, MSG91 (with DLT approval) and an SMTP mailbox | Payments, sign-in codes, reports by email and recovery. **Without MSG91 nobody can sign in by phone in production** |
 | Anthropic, Daily.co, map tile and S3 accounts | AI answers, video, maps, files |
 | Expo, Apple and Google developer accounts | Phone builds and push |
 | A pathologist | Sign every report; approve reference ranges, the box temperature range and report wording |

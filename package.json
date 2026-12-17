@@ -11,7 +11,7 @@
   },
   "scripts": {
     "db:start": "npm run db:start -w @healthician/api",
-    "db:migrate": "npm run db:migrate -w @healthician/api",
+    "db:setup": "npm run db:setup -w @healthician/api",
     "db:seed": "npm run db:seed -w @healthician/api",
     "setup": "npm run setup -w @healthician/api",
     "dev:api": "npm run dev -w @healthician/api",
@@ -26,9 +26,10 @@
     "react-dom": "19.3.0"
   },
   "allowScripts": {
-    "@embedded-postgres/windows-x64@18.7.0-beta.19": true,
-    "@prisma/engines@7.10.1": true,
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
     "esbuild@0.28.2": true,
-    "prisma@7.10.1": true
+    "mongodb-memory-server@12.0.0": false,
+    "prisma@6.19.3": true
   }
 }

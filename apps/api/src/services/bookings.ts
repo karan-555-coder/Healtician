@@ -4,6 +4,7 @@ import {
 } from '@healthician/shared'
 import { memberAccess } from '../auth'
 import { AppError, badRequest, conflict, db, env, must, randomDigits, readableCode, safeEqual, type Tx } from '../core'
+import { createMissing, lock, lockRow } from '../database'
 import type { Booking, Coupon } from '../generated/prisma/client'
 import { enqueue, notify, realtime, runTx, type Notice } from './notify'
 import { queueRefund } from './payments'
@@ -29,7 +30,7 @@ export const ensureSlots = async (days = 10) => {
       }),
     ),
   )
-  await db.collectionSlot.createMany({ data, skipDuplicates: true })
+  await createMissing(db, 'collectionSlot', data, { startAt: { gte: istDayStart(istDateKey()) } }, (s) => `${s.laboratoryId}:${s.startAt.getTime()}`)
 }
 
 export const labForPincode = async (pincode: string) => {
@@ -156,7 +157,7 @@ const NOTICES: Partial<Record<BookingStatus, (b: Booking) => Omit<Notice, 'type'
 }
 
 /** Serialises changes to one booking. Read the row again after taking it. */
-export const lockBooking = (tx: Tx, bookingId: string) => tx.$queryRaw`SELECT id::text FROM bookings WHERE id = ${bookingId}::uuid FOR UPDATE`
+export const lockBooking = (tx: Tx, bookingId: string) => lockRow(tx, 'bookings', bookingId)
 
 /** Sets the promised report time: the slowest test on the booking decides. */
 const promiseReport = async (tx: Tx, bookingId: string, from: Date) => {
@@ -208,7 +209,7 @@ const afterConfirmed = async (tx: Tx, b: Booking) => {
 export const createBooking = async (userId: string, input: CreateBookingInput, actorId = userId) =>
   runTx(async (tx, after) => {
     // One order at a time per user: makes idempotency, first-order and per-user coupon rules race-free.
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${userId}, 1))`
+    await lock(tx, `order:${userId}`)
     const repeat = await tx.booking.findUnique({ where: { userId_idempotencyKey: { userId, idempotencyKey: input.idempotencyKey } } })
     if (repeat) return repeat
 

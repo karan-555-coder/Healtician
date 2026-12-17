@@ -9,7 +9,7 @@ import { openUrl } from '@/lib/pay'
 import { C } from '@/lib/theme'
 import type { Explanation, Report, ReportParam } from '@/lib/types'
 import { Button, Card, Chips, DemoNote, Disclaimer, Divider, Link, Note, Pill, Q, Row, Screen, Section, T, act, go, useGet } from '@/ui'
-import { usePeople } from '@/ui/cards'
+import { useMe, usePeople } from '@/ui/cards'
 import { RangeBar } from '@/ui/charts'
 import { toast } from '@/ui/dialog'
 
@@ -37,7 +37,7 @@ const Sharing = ({ id }: { id: string }) => {
 }
 export default function ReportScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const q = useGet<Report>(`/reports/${id}`), { people } = usePeople('canViewReports')
+  const me = useMe().data, q = useGet<Report>(`/reports/${id}`), { people } = usePeople('canViewReports')
   const [x, setX] = useState<Explanation | null>(null), [only, setOnly] = useState<'all' | 'out'>('all')
   const explain = async () => { const r = await act(() => api.post<Explanation>(`/reports/${id}/explain`)); if (r) setX(r) }
   return (
@@ -50,7 +50,10 @@ export default function ReportScreen() {
             {r.urgent && <Note tone="danger" icon="phone-alert-outline">Our laboratory doctor wants you to speak with a doctor soon about this report. If you feel unwell now, call 112.</Note>}
             <Card><T v="h2">{r.title}</T><T v="small" c={C.sub}>{r.member.fullName}, {plural(r.member.age, 'year')}, {title(r.member.gender).toLowerCase()}{'\n'}Sample taken {fmtDate(r.collectedAt)} · {r.laboratory.name}</T>
               <T>{out.length ? `${plural(out.length, 'value')} of ${r.parameters.length} outside the reference range.` : 'Every value with a range is inside it.'}</T>
-              <Button icon="file-pdf-box" label="Open PDF" onPress={() => act(async () => openUrl((await api.get<{ url: string }>(`/reports/${id}/pdf-link`)).url))} /></Card>
+              <Button icon="file-pdf-box" label="Open PDF" onPress={() => act(async () => openUrl((await api.get<{ url: string }>(`/reports/${id}/pdf-link`)).url))} />
+              {me && (me.emailVerified
+                ? <><Button kind="soft" icon="email-outline" label="Email it to me" onPress={() => act(() => api.post(`/reports/${id}/email`), `Sent to ${me.email}`)} /><T v="small" c={C.sub}>Goes to {me.email}. The PDF opens with {r.member.fullName.split(' ')[0]}&apos;s date of birth as DDMMYYYY.</T></>
+                : <Link label={me.email ? 'Confirm your email to get reports by email' : 'Add your email to get reports by email'} onPress={() => go('/account')} />)}</Card>
             {x ? (
               <Card><Row between><T v="h2">In plain words</T><Pill label={x.engine === 'ai' ? 'Written by AI' : 'Automatic summary'} icon={x.engine === 'ai' ? 'creation' : 'cog-outline'} /></Row><T>{x.summary}</T>
                 {x.findings.map((f) => <View key={f.code} style={{ gap: 3 }}><T v="h3">{r.parameters.find((p) => p.code === f.code)?.name ?? f.code}</T><T v="small">{f.explanation}</T></View>)}

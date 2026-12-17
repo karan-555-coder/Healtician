@@ -41,7 +41,7 @@ const Email = ({ me }: { me: Me }) => {
   const send = async () => { const r = await act(() => api.post<Both>('/me/email/request')); if (r) { f.setV({ code: '', currentCode: '' }); setOtp(r) } }
   const save = async () => { if (await f.submit(confirmEmailSchema, f.v, (d) => api.post('/me/email/confirm', d), 'Email confirmed')) setOtp(null) }
   return <Card><Row between><T v="h2">Email</T><Pill tone={me.emailVerified ? 'success' : 'warning'} label={me.emailVerified ? 'Confirmed' : 'Not confirmed'} /></Row><T c={C.sub}>{me.email}</T>
-    {me.emailVerified ? <T v="small" c={C.sub}>You can use it to recover your account if you lose your number.</T> : otp ? <TwoCodes otp={otp} me={me} to={me.email} f={f} resend={send} label="Confirm email" onConfirm={save} onCancel={() => setOtp(null)} /> : <><T v="small" c={C.sub}>Confirm it so you can recover your account if you lose your number.</T><Button kind="soft" label="Confirm email" onPress={send} /></>}</Card>
+    {me.emailVerified ? <T v="small" c={C.sub}>We send your reports here. You can also use it to recover your account if you lose your number.</T> : otp ? <TwoCodes otp={otp} me={me} to={me.email} f={f} resend={send} label="Confirm email" onConfirm={save} onCancel={() => setOtp(null)} /> : <><T v="small" c={C.sub}>Confirm it to get your reports by email, and to recover your account if you lose your number.</T><Button kind="soft" label="Confirm email" onPress={send} /></>}</Card>
 }
 export default function Account() {
   const q = useMe(), set = (x: object) => act(() => api.patch('/me', x))

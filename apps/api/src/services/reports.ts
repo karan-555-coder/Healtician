@@ -2,8 +2,9 @@ import PDFDocument from 'pdfkit'
 import { BRAND, DEMO_DATA_LABEL, FLAG_LABELS, MEDICAL_DISCLAIMER, ageFrom, flagFor, rangeText } from '@healthician/shared'
 import { AppError, badRequest, conflict, db, demoMode, env, must, readableCode, sha256, type Tx } from '../core'
 import type { Gender, ReferenceRange } from '../generated/prisma/client'
+import { sendEmail } from '../integrations'
 import { storage } from '../storage'
-import { rewardReferral, transition } from './bookings'
+import { lockBooking, rewardReferral, transition } from './bookings'
 import { enqueue, notify, realtime, runTx } from './notify'
 
 /** Sex-specific ranges win over general ones. */
@@ -101,6 +102,8 @@ export const publishReport = async (reportId: string, actorId: string | null, ur
   const publishedAt = new Date()
   const fileKey = await storage.save('reports', await renderPdf({ ...r, publishedAt }))
   await runTx(async (tx, after) => {
+    // Two reports of one booking published together must see each other, or neither would close the booking.
+    if (r.bookingId) await lockBooking(tx, r.bookingId)
     const { count } = await tx.labReport.updateMany({ where: { id: r.id, status: r.status, submittedAt: r.submittedAt }, data: { status: 'PUBLISHED', publishedAt, fileKey, urgent, signedBy: r.signedBy, verifiedById: actorId, contentHash: contentHash(r) } })
     if (!count) throw conflict('Someone else just changed this report. Open it again.', 'STALE')
     if (!r.bookingId) return notify(tx, after, r.member.ownerId, { type: 'REPORT', title: 'Report ready', body: `${r.title} is ready to view.`, link: `/report/${r.id}` })
@@ -137,15 +140,35 @@ export const reportPdf = async (reportId: string) => {
   return { file, name: `${r.code}.pdf` }
 }
 
+/**
+ * Emails the PDF, locked with the patient's date of birth (DDMMYYYY) because mailboxes get shared and forwarded.
+ * The caller checks that this address may see the results. Returns false when email is not set up.
+ */
+export const emailReport = async (reportId: string, to: string, note = '') => {
+  const r = await fullReport(reportId)
+  if (r.status !== 'PUBLISHED') throw badRequest('This report is not published yet')
+  const [y, m, d] = r.member.dateOfBirth.toISOString().slice(0, 10).split('-')
+  const text = [
+    `The lab report for ${r.member.fullName.split(' ')[0]} (${r.code}) is attached as a PDF.`,
+    'To open it, type the date of birth of the person tested, as DDMMYYYY. For example, 5 March 1990 is 05031990.',
+    r.urgent && 'Our laboratory doctor wants you to speak with a doctor soon about this report. If you feel unwell now, call 112.',
+    note,
+    `You can also read it in the ${BRAND.name} app.`,
+    MEDICAL_DISCLAIMER,
+  ].filter(Boolean).join('\n\n')
+  return sendEmail(to, `Your ${BRAND.name} report ${r.code}`, text, [{ filename: `${r.code}.pdf`, content: await renderPdf(r, `${d}${m}${y}`) }])
+}
+
 const INK = '#10302E', MUTE = '#5B7573', LINE = '#D9E6E4', TEAL = '#0B7A75'
 const COLOR = { LOW: '#9A5B00', HIGH: '#B3261E', NORMAL: INK, NONE: INK } as const
 const when = (d: Date | null) => (d ? d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '-')
 /** pdfkit's built-in fonts only cover Latin-1. */
 const latin = (s: string) => s.replace(/[–—]/g, '-').replace(/[₂]/g, '2').replace(/µ/g, 'u').replace(/[^\x20-\xff\n]/g, '?')
 
-export const renderPdf = (r: FullReport): Promise<Buffer> =>
+export const renderPdf = (r: FullReport, password?: string): Promise<Buffer> =>
   new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: 'A4', margins: { top: 48, left: 48, right: 48, bottom: 76 }, bufferPages: true, info: { Title: `${r.code}`, Author: BRAND.name } })
+    const doc = new PDFDocument({ size: 'A4', margins: { top: 48, left: 48, right: 48, bottom: 76 }, bufferPages: true, info: { Title: `${r.code}`, Author: BRAND.name },
+      ...(password && { pdfVersion: '1.7ext3' as const, userPassword: password, permissions: { printing: 'highResolution' as const, copying: true, contentAccessibility: true } }) })
     const chunks: Buffer[] = []
     doc.on('data', (c) => chunks.push(c))
     doc.on('end', () => resolve(Buffer.concat(chunks)))

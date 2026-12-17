@@ -2,6 +2,7 @@ import { Router, raw, urlencoded, type Response } from 'express'
 import { BRAND, formatMoney } from '@healthician/shared'
 import { limiter } from '../auth'
 import { AppError, db, demoMode, env, h, must, randomToken, readLink, sha256 } from '../core'
+import { createMissing } from '../database'
 import { razorpay } from '../integrations'
 import { markFailed, markPaid } from '../services/payments'
 import { contentHash, reportPdf } from '../services/reports'
@@ -89,7 +90,8 @@ webhookRoutes.post('/razorpay', raw({ type: '*/*', limit: '200kb' }), h(async (r
     await markPaid(p.id, entity.id)
   } else if (p && event.event === 'payment.failed') await markFailed(p.id, entity.error_description ?? 'Declined')
   // Recorded last: a failure above makes Razorpay retry, and the handlers are idempotent.
-  await db.webhookEvent.createMany({ data: [{ id: req.get('x-razorpay-event-id') ?? sha256(req.body), provider: 'RAZORPAY' }], skipDuplicates: true })
+  const eventId = req.get('x-razorpay-event-id') ?? sha256(req.body)
+  await createMissing(db, 'webhookEvent', [{ id: eventId, provider: 'RAZORPAY' }], { id: eventId }, (e) => e.id)
   return { ok: true }
 }))
 

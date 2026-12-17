@@ -1,6 +1,10 @@
 # Database schema
 
-PostgreSQL 18. The source is `apps/api/prisma/schema.prisma`; changes go through `prisma/migrations`. Column names are in camelCase, so quote them in SQL: `"userId"`.
+MongoDB 8, through Prisma 6. The source is `apps/api/prisma/schema.prisma`. After changing it, run `npm run db:generate -w @healthician/api` and `npm run db:setup`, which creates new collections, indexes and rules and can be run again at any time. It does not change stored rows or remove old indexes.
+
+Prisma 7 cannot use MongoDB, so **do not update Prisma past version 6**.
+
+Each table below is a collection, and each row a document. `id` is stored as `_id`.
 
 ## How the main tables connect
 
@@ -28,9 +32,17 @@ erDiagram
 - A payment belongs to exactly one booking, consultation or subscription. Refunds cannot exceed it.
 - A selling price cannot be above the full price.
 - One active collector per booking. One appointment per doctor and time. One "self" member per account.
-- The audit log accepts new rows only. A trigger blocks changes and deletion.
-- Tests, packages and payments that are in use cannot be deleted.
-- Row-level security is on for every table with no policies, so only the table owner (the API) can read them.
+
+These are set in `apps/api/prisma/setup.ts`.
+
+## Rules the API enforces
+
+MongoDB has no equivalent, so `apps/api/src/database.ts` does these. Anyone who signs in to the database directly can get around them.
+
+- The audit log accepts new rows only.
+- Tests, packages and payments that are in use cannot be deleted. Deleting a parent deletes its children where the table below says "cascade".
+- A change that first checks something runs in a transaction. When two collide, one is tried again.
+
 
 Report rows keep their own copy of the name, unit and range, so later catalogue changes never alter an old report. Bookings keep a copy of the address for the same reason.
 

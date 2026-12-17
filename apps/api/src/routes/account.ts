@@ -273,7 +273,12 @@ familyRoutes.delete('/:id', h(async (req) => {
   const m = await owned(req.user!.id, id(req))
   if (m.relation === 'SELF') throw badRequest('You cannot remove yourself')
   if (await db.bookingItem.count({ where: { memberId: m.id, booking: { status: { notIn: ['REPORT_READY', 'CANCELLED'] } } } })) throw conflict(`${m.fullName} has an active booking`)
-  await db.$transaction([db.familyMember.update({ where: { id: m.id }, data: { deletedAt: new Date() } }), db.familyAccessGrant.deleteMany({ where: { memberId: m.id } }), db.reportShare.updateMany({ where: { report: { memberId: m.id }, revokedAt: null }, data: { revokedAt: new Date() } }), db.chatbotConversation.deleteMany({ where: { memberId: m.id } })])
+  await db.$transaction(async (tx) => {
+    await tx.familyMember.update({ where: { id: m.id }, data: { deletedAt: new Date() } })
+    await tx.familyAccessGrant.deleteMany({ where: { memberId: m.id } })
+    await tx.reportShare.updateMany({ where: { report: { memberId: m.id }, revokedAt: null }, data: { revokedAt: new Date() } })
+    await tx.chatbotConversation.deleteMany({ where: { memberId: m.id } })
+  })
   await audit(req, 'family.removed', 'family_member', m.id)
 }))
 
@@ -297,7 +302,10 @@ familyRoutes.post('/:id/grants', limiter('grants', 3600_000, 20, true), h(async 
 familyRoutes.delete('/grants/:id', h(async (req) => {
   const g = must(await db.familyAccessGrant.findFirst({ where: { id: id(req), OR: [{ granteeId: req.user!.id }, { member: { ownerId: req.user!.id } }] } }), 'Access')
   // Their chats about this person can quote report values, so those go too.
-  await db.$transaction([db.familyAccessGrant.deleteMany({ where: { id: g.id } }), db.chatbotConversation.deleteMany({ where: { memberId: g.memberId, userId: g.granteeId } })])
+  await db.$transaction(async (tx) => {
+    await tx.familyAccessGrant.deleteMany({ where: { id: g.id } })
+    await tx.chatbotConversation.deleteMany({ where: { memberId: g.memberId, userId: g.granteeId } })
+  })
   await audit(req, 'family.unshared', 'family_access_grant', id(req))
 }))
 familyRoutes.post('/grants/:id/accept', h(async (req) => {

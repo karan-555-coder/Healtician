@@ -1,7 +1,8 @@
 import { Router, type Request } from 'express'
 import { adminRefinements, adminSchemas, type AdminResource, type PermissionKey } from '@healthician/shared'
 import { allow } from '../auth'
-import { AppError, audit, cache, db, h, id, must, page, q, type Tx } from '../core'
+import { AppError, audit, cache, db, h, id, must, mustExist, page, q, type Tx } from '../core'
+import { createMissing } from '../database'
 import { ensureSlots } from '../services/bookings'
 
 /**
@@ -67,7 +68,7 @@ const resources: Record<AdminResource, Resource> = {
       await tx.serviceArea.deleteMany({ where: { laboratoryId, pincode: { notIn: pincodes } } })
       await tx.collectorArea.deleteMany({ where: { pincode: { in: pincodes }, collector: { laboratoryId: { not: laboratoryId } } } })
       await tx.serviceArea.updateMany({ where: { pincode: { in: pincodes } }, data: { laboratoryId } })
-      await tx.serviceArea.createMany({ data: pincodes.map((pincode) => ({ pincode, city: lab.city, laboratoryId })), skipDuplicates: true })
+      await createMissing(tx, 'serviceArea', pincodes.map((pincode) => ({ pincode, city: lab.city, laboratoryId })), { pincode: { in: pincodes } }, (a) => a.pincode)
     },
     shape: ({ serviceAreas, ...r }) => ({ ...r, pincodes: serviceAreas.map((s: { pincode: string }) => s.pincode) }),
     after: () => ensureSlots(),
@@ -100,6 +101,10 @@ const prepare = (key: AdminResource, r: Resource, body: unknown, partial: boolea
   const data = Object.fromEntries(Object.entries(v).filter(([k]) => !r.nestedKeys?.includes(k)).map(([k, x]) => [k, r.dates?.includes(k) && x ? new Date(x) : x]))
   return { v, data }
 }
+const checkRefs = async (tx: Tx, key: AdminResource, v: Record<string, any>) => {
+  await mustExist(tx, key === 'articles' ? 'articleCategory' : 'testCategory', [v.categoryId])
+  await mustExist(tx, 'parameter', v.parameterIds ?? [])
+}
 
 for (const key of Object.keys(resources) as AdminResource[]) {
   const r = resources[key]
@@ -129,6 +134,7 @@ for (const key of Object.keys(resources) as AdminResource[]) {
     const { v, data } = prepare(key, r, req.body, false)
     if (key === 'articles' && v.status === 'PUBLISHED') data.publishedAt = new Date()
     const rowId = await db.$transaction(async (tx) => {
+      await checkRefs(tx, key, v)
       const row = await model(tx).create({ data })
       await r.nested?.(tx, row.id, v)
       return row.id as string
@@ -146,6 +152,7 @@ for (const key of Object.keys(resources) as AdminResource[]) {
     if (rule && !rule.check(iso(before))) throw new AppError(422, 'VALIDATION', rule.message, [{ path: rule.path.join('.'), message: rule.message }])
     if (key === 'articles' && v.status === 'PUBLISHED' && !before.publishedAt) data.publishedAt = new Date()
     await db.$transaction(async (tx) => {
+      await checkRefs(tx, key, v)
       await model(tx).update({ where: { id: before.id }, data })
       await r.nested?.(tx, before.id, v)
     })

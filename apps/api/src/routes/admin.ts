@@ -6,7 +6,7 @@ import {
   createBookingSchema, printSentSchema, quoteSchema, receiveSchema, refundSchema, rescheduleSchema, resultsSchema, staffSchema, verifySchema,
 } from '@healthician/shared'
 import { allow, revokeSessions } from '../auth'
-import { audit, badRequest, cache, conflict, db, env, forbidden, h, hashPassword, id, must, page, q, readableCode, signLink, type Prisma } from '../core'
+import { audit, badRequest, cache, conflict, db, env, forbidden, h, hashPassword, id, must, mustExist, page, q, readableCode, signLink, type Prisma } from '../core'
 import { integrationStatus } from '../integrations'
 import { COVER_INCLUDE, COVER_ORDER, MAX_CODE_TRIES, assignCollector, cancelBooking, coverage, createBooking, placeOf, quote, receiveSamples, renewVisitCode, rescheduleBooking, transition } from '../services/bookings'
 import { enqueue, notify, runTx } from '../services/notify'
@@ -30,6 +30,12 @@ const PRINT_DUE: Prisma.BookingWhereInput = { status: 'REPORT_READY', printFee: 
 
 // ───────────── Dashboard ─────────────
 
+/** Adds up `value` for each day in India. */
+const perDay = async (model: 'booking' | 'payment', field: string, from: Date, match: object, value: unknown) => {
+  const pipeline = [{ $match: { ...match, [field]: { $gte: { $date: from.toISOString() } } } }, { $group: { _id: { $dateToString: { date: `$${field}`, format: '%Y-%m-%d', timezone: '+05:30' } }, n: { $sum: value } } }]
+  const rows = (await (db[model] as typeof db.booking).aggregateRaw({ pipeline: pipeline as Prisma.InputJsonValue[] })) as unknown as { _id: string; n: number }[]
+  return new Map(rows.map((r) => [r._id, r.n]))
+}
 adminRoutes.get('/dashboard', allow('dashboard.view'), h(async (req) => {
   const days = z.coerce.number().int().min(7).max(90).default(30).parse(req.query.days)
   const start = new Date(istDayStart(istDateKey()).getTime() - (days - 1) * 86400_000)
@@ -41,16 +47,13 @@ adminRoutes.get('/dashboard', allow('dashboard.view'), h(async (req) => {
     return (r._sum.amount ?? 0) - (r._sum.refundedAmount ?? 0)
   }
   const live = { status: { notIn: ['CANCELLED', 'PENDING_PAYMENT'] as ('CANCELLED' | 'PENDING_PAYMENT')[] } }
-  const [revenue, revenuePrev, bookings, bookingsPrev, customers, customersPrev, byStatus, daily, top, visitsToday, unassigned, drafts, tickets, scripts, failedJobs, toVerify, late, prints] = await Promise.all([
+  const [revenue, revenuePrev, bookings, bookingsPrev, customers, customersPrev, byStatus, ordersByDay, moneyByDay, top, visitsToday, unassigned, drafts, tickets, scripts, failedJobs, toVerify, late, prints] = await Promise.all([
     net(start), net(prev, start),
     db.booking.count({ where: { ...live, createdAt: { gte: start } } }), db.booking.count({ where: { ...live, createdAt: { gte: prev, lt: start } } }),
     db.user.count({ where: { role: { key: 'CUSTOMER' }, createdAt: { gte: start } } }), db.user.count({ where: { role: { key: 'CUSTOMER' }, createdAt: { gte: prev, lt: start } } }),
     db.booking.groupBy({ by: ['status'], where: { createdAt: { gte: start } }, _count: true }),
-    db.$queryRaw<{ day: string; bookings: number; revenue: number }[]>`
-      SELECT to_char(d, 'YYYY-MM-DD') AS day,
-        (SELECT count(*)::int FROM bookings b WHERE b.status NOT IN ('CANCELLED','PENDING_PAYMENT') AND (b."createdAt" + interval '330 minutes')::date = d::date) AS bookings,
-        (SELECT coalesce(sum(p.amount - p."refundedAmount"), 0)::float8 FROM payments p WHERE p."paidAt" IS NOT NULL AND (p."paidAt" + interval '330 minutes')::date = d::date) AS revenue
-      FROM generate_series(${istDateKey(start)}::date, ${istDateKey()}::date, interval '1 day') d ORDER BY d`,
+    perDay('booking', 'createdAt', start, { status: { $nin: ['CANCELLED', 'PENDING_PAYMENT'] } }, 1),
+    perDay('payment', 'paidAt', start, {}, { $subtract: ['$amount', '$refundedAmount'] }),
     db.bookingItem.groupBy({ by: ['name'], where: { cancelledAt: null, booking: { ...live, createdAt: { gte: start } } }, _count: true, _sum: { price: true }, orderBy: { _count: { name: 'desc' } }, take: 6 }),
     db.booking.count({ where: { ...live, scheduledStart: { gte: today, lt: new Date(today.getTime() + 86400_000) } } }),
     db.booking.count({ where: { status: 'CONFIRMED', type: 'HOME_COLLECTION' } }), db.labReport.count({ where: { status: 'DRAFT' } }),
@@ -60,7 +63,8 @@ adminRoutes.get('/dashboard', allow('dashboard.view'), h(async (req) => {
   return {
     days,
     kpis: { revenue: { value: revenue, previous: revenuePrev }, bookings: { value: bookings, previous: bookingsPrev }, customers: { value: customers, previous: customersPrev }, average: { value: bookings ? Math.round(revenue / bookings) : 0, previous: bookingsPrev ? Math.round(revenuePrev / bookingsPrev) : 0 } },
-    byStatus: byStatus.map((s) => ({ status: s.status, count: s._count })), daily,
+    byStatus: byStatus.map((s) => ({ status: s.status, count: s._count })),
+    daily: Array.from({ length: days }, (_, i) => istDateKey(new Date(start.getTime() + i * 86400_000))).map((day) => ({ day, bookings: ordersByDay.get(day) ?? 0, revenue: moneyByDay.get(day) ?? 0 })),
     top: top.map((t) => ({ name: t.name, count: t._count, revenue: t._sum.price ?? 0 })),
     attention: { visitsToday, unassigned, drafts, tickets, prescriptions: scripts, failedJobs, toVerify, late, prints },
     integrations: integrationStatus(),
@@ -257,11 +261,12 @@ adminRoutes.get('/collectors', allow('collectors.manage', 'bookings.read'), h(as
   const text = q(req, 'q'), like = { contains: text, mode: 'insensitive' as const }
   const where: Prisma.SampleCollectorWhereInput = text ? { OR: [{ employeeCode: like }, { user: { phone: { contains: text } } }, { user: { profile: { fullName: like } } }, { areas: { some: { OR: [{ pincode: { startsWith: text } }, { area: { city: like } }] } } }] } : {}
   const out = await paged(req, (a) => db.sampleCollector.findMany({ where, ...a, orderBy: { employeeCode: 'asc' }, include: { ...COVER_INCLUDE, laboratory: { select: { name: true } }, user: { select: { phone: true, email: true, profile: { select: { fullName: true } } } }, _count: { select: { assignments: { where: { status: 'COMPLETED' } } } }, assignments: { where: { status: { in: ['ASSIGNED', 'ACCEPTED'] } }, select: { id: true } } } }), db.sampleCollector.count({ where }))
-  const working = { active: true, user: { status: 'ACTIVE' as const } }
-  const [served, covered] = await Promise.all([
-    db.serviceArea.count({ where: { laboratory: { active: true } } }),
-    db.serviceArea.count({ where: { laboratory: { active: true }, OR: [{ collectors: { some: { collector: working } } }, { laboratory: { collectors: { some: { ...working, areas: { none: {} } } } } }] } }),
+  const [places, crew] = await Promise.all([
+    db.serviceArea.findMany({ where: { laboratory: { active: true } }, select: { pincode: true, laboratoryId: true } }),
+    db.sampleCollector.findMany({ where: { active: true, user: { status: 'ACTIVE' } }, select: { laboratoryId: true, areas: { select: { pincode: true } } } }),
   ])
+  const byPincode = new Set(crew.flatMap((c) => c.areas.map((x) => x.pincode))), goesAnywhere = new Set(crew.filter((c) => !c.areas.length).map((c) => c.laboratoryId))
+  const served = places.length, covered = places.filter((p) => byPincode.has(p.pincode) || goesAnywhere.has(p.laboratoryId)).length
   return { ...out, served, covered, items: out.items.map(({ user, _count, assignments, areas, ...c }) => ({ ...c, pincodes: areas.map((a) => a.pincode).sort(), districts: [...new Set(areas.map((a) => a.area.city))].sort(), name: user.profile?.fullName, phone: user.phone, email: user.email, completed: _count.assignments, open: assignments.length })) }
 }))
 adminRoutes.patch('/collectors/:id', allow('collectors.manage'), h(async (req) => {
@@ -269,6 +274,7 @@ adminRoutes.patch('/collectors/:id', allow('collectors.manage'), h(async (req) =
   if ((v.active === false || v.laboratoryId) && (await db.collectorAssignment.count({ where: { collectorId: id(req), status: { in: ['ASSIGNED', 'ACCEPTED'] } } }))) throw conflict('Reassign this collector’s open jobs first')
   const { pincodes, ...data } = v
   await db.$transaction(async (tx) => {
+    await mustExist(tx, 'laboratory', [v.laboratoryId])
     await tx.sampleCollector.update({ where: { id: id(req) }, data })
     if (pincodes) await setAreas(tx, id(req), pincodes)
     else if (v.laboratoryId) await tx.collectorArea.deleteMany({ where: { collectorId: id(req), area: { laboratoryId: { not: v.laboratoryId } } } })
@@ -291,7 +297,12 @@ adminRoutes.patch('/slots/:id', allow('labs.manage'), h(async (req) => {
 adminRoutes.get('/centres/:id/services', allow('labs.manage'), h((req) => db.centreService.findMany({ where: { laboratoryId: id(req) }, include: { test: { select: { name: true, modality: true } } } })))
 adminRoutes.put('/centres/:id/services', allow('labs.manage'), h(async (req) => {
   const rows = z.array(z.object({ testId: z.uuid(), price: z.number().int().min(0) })).max(200).parse(req.body)
-  await db.$transaction([db.centreService.deleteMany({ where: { laboratoryId: id(req) } }), db.centreService.createMany({ data: rows.map((r) => ({ ...r, laboratoryId: id(req) })) })])
+  await db.$transaction(async (tx) => {
+    await mustExist(tx, 'laboratory', [id(req)])
+    await mustExist(tx, 'diagnosticTest', rows.map((r) => r.testId))
+    await tx.centreService.deleteMany({ where: { laboratoryId: id(req) } })
+    await tx.centreService.createMany({ data: rows.map((r) => ({ ...r, laboratoryId: id(req) })) })
+  })
   await audit(req, 'centre.services_updated', 'laboratory', id(req), { count: rows.length })
 }))
 
@@ -394,7 +405,10 @@ adminRoutes.put('/roles/:id', allow('roles.manage'), h(async (req) => {
   // Locked so nobody can lock everyone out, or give every customer staff access.
   if (role.key === 'SUPER_ADMIN' || role.key === 'CUSTOMER') throw forbidden('This role cannot be changed')
   const rows = await db.permission.findMany({ where: { key: { in: permissions } } })
-  await db.$transaction([db.rolePermission.deleteMany({ where: { roleId: role.id } }), db.rolePermission.createMany({ data: rows.map((p) => ({ roleId: role.id, permissionId: p.id })) })])
+  await db.$transaction(async (tx) => {
+    await tx.rolePermission.deleteMany({ where: { roleId: role.id } })
+    await tx.rolePermission.createMany({ data: rows.map((p) => ({ roleId: role.id, permissionId: p.id })) })
+  })
   await cache.bump('roles')
   await audit(req, 'role.updated', 'role', role.id, { role: role.key, permissions })
 }))
@@ -411,6 +425,7 @@ adminRoutes.post('/staff', allow('roles.manage'), h(async (req, res) => {
   const u = await db.$transaction(async (tx) => {
     const user = await tx.user.create({ data: { email: v.email, phone: v.phone, passwordHash, roleId: role.id, referralCode: readableCode(7), profile: { create: { fullName: v.fullName } } } })
     if (v.role === 'COLLECTOR') {
+      await mustExist(tx, 'laboratory', [v.laboratoryId])
       const c = await tx.sampleCollector.create({ data: { userId: user.id, laboratoryId: v.laboratoryId!, vehicle: v.vehicle, employeeCode: `COL-${readableCode(5)}` } })
       if (v.pincodes?.length) await setAreas(tx, c.id, v.pincodes)
     }

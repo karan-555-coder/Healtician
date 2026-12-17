@@ -23,7 +23,7 @@ export default function Register() {
       <T v="small">Sex</T><Chips wrap options={GENDERS} value={f.v.gender} onChange={(x) => f.set('gender', x)} />
       {f.errors.gender && <T v="small" c={C.danger}>{f.errors.gender}</T>}
       <DateField label="Date of birth" value={f.v.dateOfBirth} onChange={(x) => f.set('dateOfBirth', x)} max={istDateKey()} min="1900-01-01" error={f.errors.dateOfBirth} />
-      <Field label="Email (optional)" hint="Once you confirm it in Account details, it can recover your account if you lose your number" {...f.bind('email')} keyboardType="email-address" autoCapitalize="none" />
+      <Field label="Email (optional)" hint="Once you confirm it in Account details, we send your reports there and it can recover your account" {...f.bind('email')} keyboardType="email-address" autoCapitalize="none" />
       <Field label="Referral code (optional)" {...f.bind('referralCode')} autoCapitalize="characters" maxLength={16} />
       <Card>
         <T v="h2">Your choices</T>

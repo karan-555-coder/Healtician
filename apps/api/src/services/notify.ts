@@ -1,5 +1,6 @@
 import type { Server } from 'socket.io'
 import { db, log, type Prisma, type Tx } from '../core'
+import { createMissing } from '../database'
 
 /** Set once by server.ts. Emitting is a no-op in tests and one-off scripts. */
 export const realtime: { io: Server | null; emit(room: string, event: string, data: unknown): void } = {
@@ -12,8 +13,11 @@ export const realtime: { io: Server | null; emit(room: string, event: string, da
 type After = (fn: () => unknown) => void
 /** Runs a transaction, then its side effects, so nothing is announced that was rolled back. */
 export const runTx = async <T>(fn: (tx: Tx, after: After) => Promise<T>): Promise<T> => {
-  const later: (() => unknown)[] = []
-  const out = await db.$transaction((tx) => fn(tx, (f) => later.push(f)))
+  let later: (() => unknown)[] = []
+  const out = await db.$transaction((tx) => {
+    later = [] // Only the steps of the try that was saved may run.
+    return fn(tx, (f) => later.push(f))
+  })
   for (const f of later) {
     try {
       await f()
@@ -26,10 +30,9 @@ export const runTx = async <T>(fn: (tx: Tx, after: After) => Promise<T>): Promis
 
 /** Queues background work in the same transaction as the change that caused it. */
 export const enqueue = async (tx: Tx, type: string, payload: Record<string, unknown>, opts: { runAt?: Date; dedupeKey?: string } = {}) => {
-  await tx.job.createMany({
-    data: [{ type, payload: payload as Prisma.InputJsonValue, runAt: opts.runAt, dedupeKey: opts.dedupeKey }],
-    skipDuplicates: true,
-  })
+  const job = { type, payload: payload as Prisma.InputJsonValue, runAt: opts.runAt, dedupeKey: opts.dedupeKey }
+  if (opts.dedupeKey) await createMissing(tx, 'job', [job], { dedupeKey: opts.dedupeKey }, (j) => j.dedupeKey!)
+  else await tx.job.create({ data: job })
 }
 
 export interface Notice { type: string; title: string; body: string; link?: string; dedupeKey?: string }

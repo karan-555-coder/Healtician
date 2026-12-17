@@ -1,17 +1,18 @@
 # Testing guide
 
 ```bash
-npm run db:start      # needed for the API tests
 npm run typecheck     # every workspace
 npm test              # API unit and workflow tests
 npm run build         # API and admin production builds
 ```
 
-The API tests rebuild a separate database, `healthician_test`, from the real migrations and seed on every run. They refuse to run against a database without "test" in its name. Service keys are blanked, so a test can never charge a card or send a message.
+The API tests start an empty MongoDB on this computer and build it with the real setup and seed on every run. The first run downloads MongoDB. They never use the database in `.env`. Service keys are blanked, so a test can never charge a card or send a message.
 
 ## What the automated tests cover
 
 `apps/api/test/unit.test.ts` checks the shared rules: prices, coupons, lifecycle steps, dates, reference ranges, scoring, alerts.
+
+`apps/api/test/database.test.ts` checks the database layer: empty fields, literal search, locks, parallel changes, unique fields and rules.
 
 `apps/api/test/workflows.test.ts` uses the real API and database:
 
