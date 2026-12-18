@@ -23,7 +23,7 @@ export default function Profile() {
     <Screen title="Profile" tab>
       <Q q={q} rows={1}>{(me) => (
         <>
-          <Hero><Row gap={14}><IconTile icon="account" color={C.white} size={56} /><View style={{ flex: 1 }}><T v="h2" c={C.white}>{me.profile?.fullName}</T><T v="small" c={C.white}>+91 {me.phone}{me.email ? `\n${me.email}` : ''}</T></View></Row>{me.plan && <T v="small" c={C.white}>{me.plan.name} member, {me.plan.discountPercent}% off until {fmtDate(me.plan.endsAt)}</T>}</Hero>
+          <Hero><Row gap={14}><IconTile icon="account" color={C.white} size={56} /><View style={{ flex: 1 }}><T v="h2" c={C.white}>{me.profile?.fullName}</T><T v="small" c={C.white}>{[me.phone && `+91 ${me.phone}`, me.email].filter(Boolean).join('\n')}</T></View></Row>{me.plan && <T v="small" c={C.white}>{me.plan.name} member, {me.plan.discountPercent}% off until {fmtDate(me.plan.endsAt)}</T>}</Hero>
           {me.deletion && <Note tone="danger" icon="delete-clock-outline">This account will be deleted on {fmtDate(me.deletion.scheduledFor)}. You can stop this under Privacy and data.</Note>}
         </>
       )}</Q>

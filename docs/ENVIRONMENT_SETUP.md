@@ -61,7 +61,7 @@ Each one is off until its settings are present. The admin dashboard shows what i
 | Service | Settings | Where to get them | Without it |
 |---|---|---|---|
 | Razorpay (payments, refunds) | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Razorpay dashboard. Add the webhook `PUBLIC_API_URL/webhooks/razorpay` | Demo: sandbox page. Production: cash only |
-| MSG91 (sign-in codes) | `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID` | MSG91, with a DLT-approved template | Demo: code on screen. Production: **nobody can sign in by phone** |
+| MSG91 (sign-in codes) | `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID` | MSG91, with a DLT-approved template | Demo: code on screen. Production: sign-in by phone is off, sign-in by email still works |
 | Email (reports, recovery) | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | Any SMTP server. For Gmail: `smtp.gmail.com`, 587 and an app password | No reports by email, no email recovery |
 | Resend (instead of SMTP) | `RESEND_API_KEY`, `EMAIL_FROM` | Resend, with a verified domain | Used only when `SMTP_HOST` is empty |
 | Daily.co (video calls) | `DAILY_API_KEY` | Daily dashboard | Joining says video is not connected |

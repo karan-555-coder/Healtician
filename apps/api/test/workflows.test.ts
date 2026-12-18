@@ -34,6 +34,29 @@ describe('sign in', () => {
     await c.post('/auth/otp/verify', { phone, code: demoCode })
     expect((await c.raw.post('/auth/otp/verify', { phone, code: demoCode })).status).toBe(400)
   })
+  it('signs in by email code, and the owner of an address wins over an unconfirmed claim', async () => {
+    const email = `e${crypto.randomUUID().slice(0, 8)}@example.com`
+    // Someone types the address into their own account without confirming it.
+    const squatter = await login(newPhone())
+    await squatter.post('/me/register', { fullName: 'Squatter Test', email, gender: 'OTHER', dateOfBirth: '1990-01-01', consents: { HEALTH_DATA: true, AI_ANALYSIS: false, MARKETING: false } })
+    const c = new Client(), { demoCode } = await c.post('/auth/otp/request', { email: email.toUpperCase() })
+    expect(demoCode).toMatch(/^\d{6}$/)
+    await c.post('/auth/otp/verify', { email, code: demoCode })
+    const owner = await db.user.findFirstOrThrow({ where: { email } })
+    expect(owner.phone).toBeNull()
+    expect(owner.emailVerifiedAt).not.toBeNull()
+    expect((await squatter.get('/me')).email).toBeNull()
+    // A second sign-in reaches the same account. (Skip the 30-second wait between codes.)
+    await db.otpChallenge.updateMany({ where: { identifier: email }, data: { createdAt: new Date(Date.now() - 120_000) } })
+    const again = new Client(), code2 = (await again.post('/auth/otp/request', { email })).demoCode
+    await again.post('/auth/otp/verify', { email, code: code2 })
+    expect(await db.user.count({ where: { email } })).toBe(1)
+  })
+  it('sends staff who use an email code to the password sign-in', async () => {
+    const email = 'ops@demo.healthician.example', c = new Client()
+    const { demoCode } = await c.post('/auth/otp/request', { email })
+    expect((await c.raw.post('/auth/otp/verify', { email, code: demoCode })).body.error.code).toBe('USE_STAFF_LOGIN')
+  })
   it('blocks a code after too many guesses', async () => {
     const phone = newPhone(), c = new Client()
     const { demoCode } = await c.post('/auth/otp/request', { phone })

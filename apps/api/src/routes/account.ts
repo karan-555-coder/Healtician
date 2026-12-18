@@ -3,7 +3,7 @@ import { z } from 'zod'
 import {
   CONSENTS, CONSENT_VERSION, addressSchema, consentSchema, familyGrantSchema, familyMemberSchema, otpSchema, phoneSchema, profileSchema,
   recoverCompleteSchema, recoverPhoneSchema, recoverStartSchema, recoverVerifySchema, refreshSchema, registerSchema, requestOtpSchema,
-  staffLoginSchema, verifyOtpSchema,
+  requestEmailOtpSchema, staffLoginSchema, verifyEmailOtpSchema, verifyOtpSchema,
 } from '@glocal-health/shared'
 import { authenticate, consumeOtp, consumeOtps, createSession, issueOtp, limiter, memberAccess, revokeSessions, rotateSession } from '../auth'
 import { AppError, audit, badRequest, checkPassword, conflict, db, h, id, must, notFound, readLink, readableCode, signLink } from '../core'
@@ -15,18 +15,32 @@ import { enqueue, notify, runTx } from '../services/notify'
 export const authRoutes = Router()
 const strict = limiter('auth', 10 * 60_000, 30)
 
-authRoutes.post('/otp/request', strict, h(async (req) => issueOtp(requestOtpSchema.parse(req.body).phone, 'LOGIN')))
+// Customers and collectors sign in with a code sent to their mobile number ({ phone }) or their email address ({ email }).
+const byEmail = (body: unknown) => typeof body === 'object' && body !== null && 'email' in body
+
+authRoutes.post('/otp/request', strict, h(async (req) =>
+  issueOtp(byEmail(req.body) ? requestEmailOtpSchema.parse(req.body).email : requestOtpSchema.parse(req.body).phone, 'LOGIN')))
 
 authRoutes.post('/otp/verify', strict, h(async (req) => {
-  const { phone, code } = verifyOtpSchema.parse(req.body)
-  await consumeOtp(phone, 'LOGIN', code)
-  let user = await db.user.findUnique({ where: { phone }, include: { role: true } })
+  const { code, ...contact } = byEmail(req.body) ? verifyEmailOtpSchema.parse(req.body) : verifyOtpSchema.parse(req.body)
+  const email = 'email' in contact ? contact.email : undefined
+  await consumeOtp(email ?? (contact as { phone: string }).phone, 'LOGIN', code)
+  let user = await db.user.findUnique({ where: contact, include: { role: true } })
   // Office staff and doctors need their password. Said only after the code, so it reveals nothing about a number.
   if (user && !['CUSTOMER', 'COLLECTOR'].includes(user.role.key)) throw new AppError(403, 'USE_STAFF_LOGIN', 'This is a staff account. Sign in with your work email and password.')
+  if (user && email && !user.emailVerifiedAt && user.role.key === 'CUSTOMER') {
+    // Someone typed this address into their own profile but never confirmed it. The code just proved who really
+    // owns it, so the unconfirmed claim is dropped instead of letting the owner into a stranger's account.
+    await db.user.update({ where: { id: user.id }, data: { email: null } })
+    user = null
+  }
   if (user && user.status !== 'ACTIVE') throw new AppError(403, 'SUSPENDED', 'This account is suspended. Please contact support.')
   if (!user) {
     const role = await db.role.findUniqueOrThrow({ where: { key: 'CUSTOMER' } })
-    user = await db.user.create({ data: { phone, roleId: role.id, referralCode: readableCode(7) }, include: { role: true } })
+    user = await db.user.create({ data: { ...contact, emailVerifiedAt: email && new Date(), roleId: role.id, referralCode: readableCode(7) }, include: { role: true } })
+  } else if (email && !user.emailVerifiedAt) {
+    // A collector's address was entered by the office; the code confirms it.
+    await db.user.update({ where: { id: user.id }, data: { emailVerifiedAt: new Date() } })
   }
   await audit(req, 'auth.login', 'user', user.id, { method: 'otp' })
   return createSession(req, user.id)
@@ -115,7 +129,11 @@ meRoutes.post('/register', h(async (req) => {
       referredById = r.id
     }
     const person = { fullName: input.fullName, gender: input.gender, dateOfBirth: asDate(input.dateOfBirth) }
-    await tx.user.update({ where: { id: userId }, data: { email: input.email, referredById } })
+    const current = await tx.user.findUniqueOrThrow({ where: { id: userId } })
+    // Someone who signed in by email keeps that address unless they typed a different one, which then needs confirming.
+    const email = input.email && input.email !== current.email ? { email: input.email, emailVerifiedAt: null } : {}
+    if (email.email && !current.phone) throw badRequest('You sign in with your email, so it cannot be changed here.', 'EMAIL_IS_LOGIN')
+    await tx.user.update({ where: { id: userId }, data: { ...email, referredById } })
     await tx.userProfile.create({ data: { userId, ...person } })
     await tx.familyMember.create({ data: { ownerId: userId, relation: 'SELF', ...person } })
     await tx.consent.createMany({ data: Object.entries(input.consents).map(([purpose, granted]) => ({ userId, purpose, granted, version: CONSENT_VERSION })) })
@@ -131,7 +149,12 @@ meRoutes.patch('/', h(async (req) => {
   const userId = req.user!.id
   await db.$transaction(async (tx) => {
     // A new address must be confirmed again before it can recover the account.
-    if (email !== undefined && email !== (await tx.user.findUniqueOrThrow({ where: { id: userId } })).email) await tx.user.update({ where: { id: userId }, data: { email, emailVerifiedAt: null } })
+    const current = await tx.user.findUniqueOrThrow({ where: { id: userId } })
+    if (email !== undefined && email !== current.email) {
+      // Without a phone the email is the only way in, and an unconfirmed one could not be used to sign in.
+      if (!current.phone) throw badRequest('You sign in with this email. Add a mobile number before changing it.', 'EMAIL_IS_LOGIN')
+      await tx.user.update({ where: { id: userId }, data: { email, emailVerifiedAt: null } })
+    }
     await tx.userProfile.update({ where: { userId }, data: { ...rest, ...(dateOfBirth && { dateOfBirth: asDate(dateOfBirth) }) } })
     // The SELF member mirrors the profile, because reports are issued to it.
     await tx.familyMember.updateMany({ where: { ownerId: userId, relation: 'SELF' }, data: { fullName: rest.fullName, gender: rest.gender, ...(dateOfBirth && { dateOfBirth: asDate(dateOfBirth) }) } })
@@ -146,7 +169,11 @@ meRoutes.post('/location', h(async (req) => {
 // Both changes decide who can get into the account, so they need a code from the
 // current phone as well as from the new number or address. A stolen session is not enough.
 const contactLimit = limiter('contact', 3600_000, 10, true)
-const currentPhone = async (userId: string) => must((await db.user.findUniqueOrThrow({ where: { id: userId } })).phone, 'Current number')
+/** The phone on file, or for someone who joined by email, that confirmed address. */
+const currentPhone = async (userId: string) => {
+  const u = await db.user.findUniqueOrThrow({ where: { id: userId } })
+  return must(u.phone ?? (u.emailVerifiedAt ? u.email : null), 'Current number')
+}
 const issueBoth = async (userId: string, target: string) => {
   const current = await issueOtp(await currentPhone(userId), 'CHANGE_PHONE')
   return { ...(await issueOtp(target, 'CHANGE_PHONE')), currentDemoCode: current.demoCode }

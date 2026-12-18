@@ -6,7 +6,7 @@ As of 17 December 2026. Anything not listed as tested was not tested.
 
 | # | Module | State | Limits |
 |---|---|---|---|
-| 1 | Sign-in and onboarding | Done | Real codes need MSG91 |
+| 1 | Sign-in and onboarding | Done | Codes by email (SMTP or Resend); codes by text message need MSG91 |
 | 2 | Home | Done | |
 | 3 | Test booking, search, compare | Done | Demo catalogue and prices |
 | 4 | Radiology | Done | |

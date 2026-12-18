@@ -18,6 +18,9 @@ const gender = z.enum(['MALE', 'FEMALE', 'OTHER'])
 
 export const requestOtpSchema = z.object({ phone: phoneSchema })
 export const verifyOtpSchema = z.object({ phone: phoneSchema, code: otpSchema })
+/** Signing in with a code sent by email instead of by text message. */
+export const requestEmailOtpSchema = z.object({ email: emailSchema })
+export const verifyEmailOtpSchema = z.object({ email: emailSchema, code: otpSchema })
 export const staffLoginSchema = z.object({ email: emailSchema, password: z.string().min(1).max(200) })
 export const refreshSchema = z.object({ refreshToken: z.string().min(20).max(200) })
 export const registerSchema = z.object({
