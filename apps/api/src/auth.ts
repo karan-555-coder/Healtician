@@ -93,18 +93,29 @@ const otpHash = (identifier: string, purpose: string, code: string) => hmac(keys
 
 export const issueOtp = async (identifier: string, purpose: OtpPurpose) => {
   const code = randomDigits(6)
-  await db.$transaction(async (tx) => {
+  const challenge = await db.$transaction(async (tx) => {
     // One at a time per number, so parallel requests cannot all pass the limits below.
     await lock(tx, `otp:${identifier}`)
     const recent = await tx.otpChallenge.findMany({ where: { identifier, purpose, createdAt: { gt: new Date(Date.now() - 3600_000) } }, orderBy: { createdAt: 'desc' } })
     const wait = recent[0] ? 30 - Math.floor((Date.now() - recent[0].createdAt.getTime()) / 1000) : 0
     if (wait > 0) throw new AppError(429, 'OTP_COOLDOWN', `Wait ${wait} seconds before asking for another code`)
     if (recent.length >= 6) throw new AppError(429, 'OTP_LIMIT', 'Too many codes requested. Try again in an hour.')
-    await tx.otpChallenge.create({ data: { identifier, purpose, codeHash: otpHash(identifier, purpose, code), expiresAt: new Date(Date.now() + OTP_TTL_MS) } })
+    return tx.otpChallenge.create({ data: { identifier, purpose, codeHash: otpHash(identifier, purpose, code), expiresAt: new Date(Date.now() + OTP_TTL_MS) } })
   })
   const body = `${code} is your ${BRAND.name} code. It expires in 5 minutes. Never share it.`
-  const delivered = identifier.includes('@') ? await sendEmail(identifier, `Your ${BRAND.name} code`, body) : await sendSms(identifier, code)
-  if (!delivered && !demoMode) throw new AppError(503, 'OTP_UNAVAILABLE', 'We could not send a code right now. Please try again shortly.')
+  let delivered: boolean
+  try {
+    delivered = identifier.includes('@') ? await sendEmail(identifier, `Your ${BRAND.name} code`, body) : await sendSms(identifier, code)
+  } catch (err) {
+    // The code never left, so it must not count towards the wait or the hourly limit.
+    await db.otpChallenge.deleteMany({ where: { id: challenge.id } })
+    if (!(err instanceof AppError)) log.error({ err }, 'sending a code failed')
+    throw new AppError(503, 'OTP_UNAVAILABLE', 'We could not send a code right now. Please try again shortly.')
+  }
+  if (!delivered && !demoMode) {
+    await db.otpChallenge.deleteMany({ where: { id: challenge.id } })
+    throw new AppError(503, 'OTP_UNAVAILABLE', 'We could not send a code right now. Please try again shortly.')
+  }
   // Shown on screen only when no SMS/email provider is configured and demo mode is on.
   return { sent: true, expiresInSec: OTP_TTL_MS / 1000, demoCode: delivered ? undefined : code }
 }

@@ -8,7 +8,7 @@ import { AppError, demoMode, env, hmac, log, safeEqual } from './core'
 export const integrationStatus = () => ({
   payments: env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET ? 'razorpay' : demoMode ? 'sandbox' : 'off',
   sms: env.MSG91_AUTH_KEY && env.MSG91_TEMPLATE_ID ? 'msg91' : demoMode ? 'on-screen code' : 'off',
-  email: env.SMTP_HOST ? 'smtp' : env.RESEND_API_KEY ? 'resend' : 'off',
+  email: env.BREVO_API_KEY ? 'brevo' : env.SMTP_HOST ? 'smtp' : env.RESEND_API_KEY ? 'resend' : 'off',
   video: env.DAILY_API_KEY ? 'daily.co' : 'off',
   ai: env.ANTHROPIC_API_KEY ? env.AI_MODEL : 'rule-based',
   storage: env.S3_BUCKET ? 's3' : 'local disk',
@@ -72,8 +72,28 @@ const sendSmtp = async (mail: { to: string; subject: string; text: string; attac
   }
 }
 
-/** Uses your SMTP server, or Resend when only that is set. Returns false when neither is. */
+/** "Glocal Health <care@example.com>" or a bare address, as Brevo wants it. */
+const sender = (from: string) => {
+  const m = /^\s*(.*?)\s*<([^>]+)>\s*$/.exec(from)
+  return m ? { name: (m[1] ?? '').replace(/^"|"$/g, '') || undefined, email: m[2] } : { email: from.trim() }
+}
+
+/**
+ * Uses Brevo when its key is set, then your SMTP server, then Resend. Returns false when none is.
+ * Brevo and Resend send over HTTPS, so they work on hosts that block mail ports (such as Render's free plan).
+ */
 export const sendEmail = async (to: string, subject: string, text: string, attachments: Attachment[] = []): Promise<boolean> => {
+  if (env.BREVO_API_KEY) {
+    await call('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { ...json, accept: 'application/json', 'api-key': env.BREVO_API_KEY },
+      body: JSON.stringify({
+        sender: sender(env.EMAIL_FROM), to: [{ email: to }], subject, textContent: text,
+        ...(attachments.length && { attachment: attachments.map((a) => ({ name: a.filename, content: a.content.toString('base64') })) }),
+      }),
+    })
+    return true
+  }
   if (env.SMTP_HOST) {
     await sendSmtp({ to, subject, text, attachments })
     return true

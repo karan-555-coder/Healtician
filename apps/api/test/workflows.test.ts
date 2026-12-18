@@ -57,6 +57,19 @@ describe('sign in', () => {
     const { demoCode } = await c.post('/auth/otp/request', { email })
     expect((await c.raw.post('/auth/otp/verify', { email, code: demoCode })).body.error.code).toBe('USE_STAFF_LOGIN')
   })
+  it('says so when the code cannot be sent, and lets the person try again straight away', async () => {
+    const email = `f${crypto.randomUUID().slice(0, 8)}@example.com`, c = new Client()
+    const saved = { host: env.SMTP_HOST, port: env.SMTP_PORT }
+    Object.assign(env, { SMTP_HOST: '127.0.0.1', SMTP_PORT: 1 }) // nothing listens there
+    try {
+      const r = await c.raw.post('/auth/otp/request', { email })
+      expect(r.status).toBe(503)
+      expect(r.body.error.code).toBe('OTP_UNAVAILABLE')
+    } finally {
+      Object.assign(env, { SMTP_HOST: saved.host, SMTP_PORT: saved.port })
+    }
+    expect((await c.post('/auth/otp/request', { email })).demoCode).toMatch(/^\d{6}$/)
+  })
   it('blocks a code after too many guesses', async () => {
     const phone = newPhone(), c = new Client()
     const { demoCode } = await c.post('/auth/otp/request', { phone })

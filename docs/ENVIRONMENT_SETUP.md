@@ -64,6 +64,7 @@ Each one is off until its settings are present. The admin dashboard shows what i
 | MSG91 (sign-in codes) | `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID` | MSG91, with a DLT-approved template | Demo: code on screen. Production: sign-in by phone is off, sign-in by email still works |
 | Email (reports, recovery) | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | Any SMTP server. For Gmail: `smtp.gmail.com`, 587 and an app password | No reports by email, no email recovery |
 | Resend (instead of SMTP) | `RESEND_API_KEY`, `EMAIL_FROM` | Resend, with a verified domain | Used only when `SMTP_HOST` is empty |
+| Brevo (instead of SMTP) | `BREVO_API_KEY`, `EMAIL_FROM` | Brevo, with EMAIL_FROM's address verified under Senders. Free for 300 emails a day | Sends over HTTPS, so it works on Render's free plan, which blocks mail ports. Used before SMTP when set |
 | Daily.co (video calls) | `DAILY_API_KEY` | Daily dashboard | Joining says video is not connected |
 | Claude (report explanations, Wellio) | `ANTHROPIC_API_KEY`, `AI_MODEL` | <https://platform.claude.com> | Rule-based answers, labelled as such |
 | S3-compatible storage | `S3_*` | Any provider; create a private bucket | Encrypted files on local disk |
