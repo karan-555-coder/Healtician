@@ -4,7 +4,7 @@ import {
   CONSENTS, CONSENT_VERSION, addressSchema, consentSchema, familyGrantSchema, familyMemberSchema, otpSchema, phoneSchema, profileSchema,
   recoverCompleteSchema, recoverPhoneSchema, recoverStartSchema, recoverVerifySchema, refreshSchema, registerSchema, requestOtpSchema,
   staffLoginSchema, verifyOtpSchema,
-} from '@healthician/shared'
+} from '@glocal-health/shared'
 import { authenticate, consumeOtp, consumeOtps, createSession, issueOtp, limiter, memberAccess, revokeSessions, rotateSession } from '../auth'
 import { AppError, audit, badRequest, checkPassword, conflict, db, h, id, must, notFound, readLink, readableCode, signLink } from '../core'
 import { activePlan, labForPincode } from '../services/bookings'

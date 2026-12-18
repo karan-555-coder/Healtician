@@ -1,5 +1,5 @@
 import { Platform, type ViewStyle } from 'react-native'
-import type { Tone } from '@healthician/shared'
+import type { Tone } from '@glocal-health/shared'
 
 export const C = {
   brand: '#0B7A75', brandDark: '#075E5A', brandSoft: '#E0F1EF', ink: '#10302E', sub: '#4C6664', faint: '#6F8785',

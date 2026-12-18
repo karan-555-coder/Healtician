@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { recoverCompleteSchema, recoverPhoneSchema, recoverStartSchema, recoverVerifySchema } from '@healthician/shared'
+import { recoverCompleteSchema, recoverPhoneSchema, recoverStartSchema, recoverVerifySchema } from '@glocal-health/shared'
 import { api, saveSession, type Session } from '@/lib/api'
 import { C } from '@/lib/theme'
 import { Button, Field, Screen, T, useForm } from '@/ui'

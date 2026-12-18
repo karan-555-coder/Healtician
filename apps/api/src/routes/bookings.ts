@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import multer from 'multer'
 import { z } from 'zod'
-import { ACTIVE_STATUSES, cancelMemberSchema, cancelSchema, collectSchema, createBookingSchema, istDateKey, istDayStart, locationSchema, quoteSchema, ratingSchema, rescheduleSchema } from '@healthician/shared'
+import { ACTIVE_STATUSES, cancelMemberSchema, cancelSchema, collectSchema, createBookingSchema, istDateKey, istDayStart, locationSchema, quoteSchema, ratingSchema, rescheduleSchema } from '@glocal-health/shared'
 import { accessibleMemberIds, allow, collectorFor, limiter, memberAccess } from '../auth'
 import { audit, badRequest, conflict, db, env, forbidden, h, id, must, page, q, signLink } from '../core'
 import type { Prisma } from '../generated/prisma/client'

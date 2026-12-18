@@ -1,7 +1,7 @@
 import { useLocalSearchParams, router } from 'expo-router'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { formatMoney } from '@healthician/shared'
+import { formatMoney } from '@glocal-health/shared'
 import { qs } from '@/lib/api'
 import { fmtWhen, plural, title } from '@/lib/format'
 import { C } from '@/lib/theme'

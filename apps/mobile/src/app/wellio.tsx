@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { ActivityIndicator, ScrollView, View, type ScrollViewInstance } from 'react-native'
-import { BRAND } from '@healthician/shared'
+import { BRAND } from '@glocal-health/shared'
 import { api } from '@/lib/api'
 import { ago } from '@/lib/format'
 import { openUrl } from '@/lib/pay'

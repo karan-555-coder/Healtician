@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { View } from 'react-native'
-import { reminderSchema } from '@healthician/shared'
+import { reminderSchema } from '@glocal-health/shared'
 import { api } from '@/lib/api'
 import { DAYS, fmtMinute } from '@/lib/format'
 import { C } from '@/lib/theme'

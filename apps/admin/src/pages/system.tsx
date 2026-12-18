@@ -1,4 +1,4 @@
-import { ROLE_LABELS, formatMoney, staffSchema, type RoleKey } from '@healthician/shared'
+import { ROLE_LABELS, formatMoney, staffSchema, type RoleKey } from '@glocal-health/shared'
 import { useState } from 'react'
 import { qs, request, splitList, useAct, useGet, useSession, when, type ApiError } from '../lib'
 import { Badge, Button, Check, Dialog, Empty, Field, Input, Load, Page, Pager, Panel, SearchBox, Select, State, Table, Textarea, useFilters, words } from '../ui'

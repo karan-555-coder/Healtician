@@ -1,4 +1,4 @@
-import { BRAND, bmi, bmiBand, istDateKey } from '@healthician/shared'
+import { BRAND, bmi, bmiBand, istDateKey } from '@glocal-health/shared'
 import { db, type Prisma } from '../core'
 
 export const RULES_VERSION = 'v1'

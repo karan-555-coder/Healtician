@@ -1,6 +1,6 @@
 import { Fragment } from 'react'
 import { View } from 'react-native'
-import { formatMoney } from '@healthician/shared'
+import { formatMoney } from '@glocal-health/shared'
 import { useCompare } from '@/lib/store'
 import { C } from '@/lib/theme'
 import type { Item } from '@/lib/types'

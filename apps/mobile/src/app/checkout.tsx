@@ -1,6 +1,6 @@
 import { Redirect } from 'expo-router'
 import { useState } from 'react'
-import { PRICING, formatMoney, istDateKey } from '@healthician/shared'
+import { PRICING, formatMoney, istDateKey } from '@glocal-health/shared'
 import { usePlaceOrder } from '@/lib/order'
 import { useCart } from '@/lib/store'
 import { fmtSlot, fmtWhen } from '@/lib/format'

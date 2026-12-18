@@ -1,5 +1,5 @@
 import { View } from 'react-native'
-import { BRAND } from '@healthician/shared'
+import { BRAND } from '@glocal-health/shared'
 import { api, saveSession } from '@/lib/api'
 import { fmtDate } from '@/lib/format'
 import { C } from '@/lib/theme'

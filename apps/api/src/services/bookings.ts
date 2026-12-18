@@ -1,7 +1,7 @@
 import {
   BOOKING_STATUS_LABELS, CUSTOMER_CANCELLABLE, PRICING, RESCHEDULABLE, canTransition, formatMoney, istDateKey, istDayStart,
   coldBoxOk, type BookingStatus, type CreateBookingInput, type QuoteInput,
-} from '@healthician/shared'
+} from '@glocal-health/shared'
 import { memberAccess } from '../auth'
 import { AppError, badRequest, conflict, db, env, must, randomDigits, readableCode, safeEqual, type Tx } from '../core'
 import { createMissing, lock, lockRow } from '../database'

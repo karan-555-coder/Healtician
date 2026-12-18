@@ -1,5 +1,5 @@
 import { View } from 'react-native'
-import { formatMoney } from '@healthician/shared'
+import { formatMoney } from '@glocal-health/shared'
 import { fmtWhen, title } from '@/lib/format'
 import { C } from '@/lib/theme'
 import type { Payment } from '@/lib/types'

@@ -1,6 +1,6 @@
 # Database schema
 
-MongoDB 8, through Prisma 6. The source is `apps/api/prisma/schema.prisma`. After changing it, run `npm run db:generate -w @healthician/api` and `npm run db:setup`, which creates new collections, indexes and rules and can be run again at any time. It does not change stored rows or remove old indexes.
+MongoDB 8, through Prisma 6. The source is `apps/api/prisma/schema.prisma`. After changing it, run `npm run db:generate -w @glocal-health/api` and `npm run db:setup`, which creates new collections, indexes and rules and can be run again at any time. It does not change stored rows or remove old indexes.
 
 Prisma 7 cannot use MongoDB, so **do not update Prisma past version 6**.
 

@@ -1,8 +1,8 @@
-# Healthician
+# Glocal Health
 
 A diagnostics and wellness platform: book lab tests and scans, follow the sample collector live, read reports, track health, talk to doctors. It has a customer and collector mobile app, an API with a MongoDB database, and an admin website for staff.
 
-It is an independent build, inspired by the feature set of Indian diagnostics apps. It contains no code, artwork or text from any of them. The name is set in one place (`packages/shared/src/domain.ts`). **Choose your own name before launch**, because "Healthician" is close to an existing brand.
+It is an independent build, inspired by the feature set of Indian diagnostics apps. It contains no code, artwork or text from any of them. The name is set in one place (`packages/shared/src/domain.ts`).
 
 ## Start it
 

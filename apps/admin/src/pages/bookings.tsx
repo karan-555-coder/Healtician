@@ -1,4 +1,4 @@
-import { BOOKING_STATUSES, BOOKING_STATUS_LABELS, COLD_BOX, CUSTOMER_CANCELLABLE, RESCHEDULABLE, ageFrom, coldBoxOk, formatMoney, nextStatuses, type BookingStatus } from '@healthician/shared'
+import { BOOKING_STATUSES, BOOKING_STATUS_LABELS, COLD_BOX, CUSTOMER_CANCELLABLE, RESCHEDULABLE, ageFrom, coldBoxOk, formatMoney, nextStatuses, type BookingStatus } from '@glocal-health/shared'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'

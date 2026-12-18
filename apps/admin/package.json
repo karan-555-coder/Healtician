@@ -1,5 +1,5 @@
 {
-  "name": "@healthician/admin",
+  "name": "@glocal-health/admin",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
-    "@healthician/shared": "*",
+    "@glocal-health/shared": "*",
     "@tanstack/react-query": "^5.108.7",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.93.0",

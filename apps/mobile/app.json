@@ -1,14 +1,14 @@
 {
   "expo": {
-    "name": "Healthician",
-    "slug": "healthician",
+    "name": "Glocal Health",
+    "slug": "glocal-health",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "example.healthician.app"
+      "bundleIdentifier": "example.glocalhealth.app"
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +18,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "example.healthician.app"
+      "package": "example.glocalhealth.app"
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -42,7 +42,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Healthician uses your location to fill in your address, find centres near you and, for collectors, to share the trip with the customer."
+          "locationWhenInUsePermission": "Glocal Health uses your location to fill in your address, find centres near you and, for collectors, to share the trip with the customer."
         }
       ],
       [
@@ -60,7 +60,7 @@
         }
       ]
     ],
-    "scheme": "healthician",
+    "scheme": "glocalhealth",
     "experiments": {
       "typedRoutes": false
     }

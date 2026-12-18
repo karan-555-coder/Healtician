@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router'
 import { View } from 'react-native'
-import { BOOKING_STATUS_LABELS } from '@healthician/shared'
+import { BOOKING_STATUS_LABELS } from '@glocal-health/shared'
 import { ago, fmtTime, plural } from '@/lib/format'
 import { useWatch } from '@/lib/live'
 import { openUrl } from '@/lib/pay'

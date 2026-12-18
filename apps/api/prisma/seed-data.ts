@@ -168,9 +168,9 @@ export const scans: S[] = [
 ]
 
 export const labs = [
-  { key: 'GGN', name: 'Healthician Lab, Gurugram', kind: 'LAB', address: 'Plot 24, Sector 18', city: 'Gurugram', pincode: '122015', lat: 28.4946, lng: 77.0722, pins: ['122001', '122002', '122003', '122009', '122011', '122015', '122016', '122017', '122018', '110001', '110016', '110017', '110019', '110048', '110070', '201301', '201304'] },
-  { key: 'BLR', name: 'Healthician Lab, Bengaluru', kind: 'LAB', address: '12, 100 Feet Road, Indiranagar', city: 'Bengaluru', pincode: '560038', lat: 12.9719, lng: 77.6412, pins: ['560001', '560008', '560034', '560037', '560038', '560066', '560076', '560095', '560102', '560103'] },
-  { key: 'MUM', name: 'Healthician Lab, Mumbai', kind: 'LAB', address: '5, Andheri Kurla Road, Andheri East', city: 'Mumbai', pincode: '400059', lat: 19.1136, lng: 72.8697, pins: ['400001', '400013', '400050', '400051', '400053', '400059', '400069', '400076', '400093', '400101'] },
+  { key: 'GGN', name: 'Glocal Health Lab, Gurugram', kind: 'LAB', address: 'Plot 24, Sector 18', city: 'Gurugram', pincode: '122015', lat: 28.4946, lng: 77.0722, pins: ['122001', '122002', '122003', '122009', '122011', '122015', '122016', '122017', '122018', '110001', '110016', '110017', '110019', '110048', '110070', '201301', '201304'] },
+  { key: 'BLR', name: 'Glocal Health Lab, Bengaluru', kind: 'LAB', address: '12, 100 Feet Road, Indiranagar', city: 'Bengaluru', pincode: '560038', lat: 12.9719, lng: 77.6412, pins: ['560001', '560008', '560034', '560037', '560038', '560066', '560076', '560095', '560102', '560103'] },
+  { key: 'MUM', name: 'Glocal Health Lab, Mumbai', kind: 'LAB', address: '5, Andheri Kurla Road, Andheri East', city: 'Mumbai', pincode: '400059', lat: 19.1136, lng: 72.8697, pins: ['400001', '400013', '400050', '400051', '400053', '400059', '400069', '400076', '400093', '400101'] },
   { key: 'I1', name: 'ClearView Imaging, Sector 44', kind: 'IMAGING', address: 'Ground floor, Sector 44', city: 'Gurugram', pincode: '122003', lat: 28.4511, lng: 77.0727, pins: [] },
   { key: 'I2', name: 'Prism Scan Centre, Saket', kind: 'IMAGING', address: 'J Block, Saket', city: 'New Delhi', pincode: '110017', lat: 28.5245, lng: 77.2066, pins: [] },
   { key: 'I3', name: 'Lakeside Diagnostics, Koramangala', kind: 'IMAGING', address: '80 Feet Road, Koramangala', city: 'Bengaluru', pincode: '560034', lat: 12.9352, lng: 77.6245, pins: [] },

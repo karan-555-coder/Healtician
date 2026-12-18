@@ -30,7 +30,7 @@ const parsed = z.object({
   RAZORPAY_KEY_ID: opt, RAZORPAY_KEY_SECRET: opt, RAZORPAY_WEBHOOK_SECRET: opt,
   MSG91_AUTH_KEY: opt, MSG91_TEMPLATE_ID: opt,
   SMTP_HOST: opt, SMTP_PORT: z.coerce.number().default(587), SMTP_USER: opt, SMTP_PASS: opt,
-  RESEND_API_KEY: opt, EMAIL_FROM: z.string().default('Healthician <no-reply@healthician.example>'),
+  RESEND_API_KEY: opt, EMAIL_FROM: z.string().default('Glocal Health <no-reply@glocalhealth.example>'),
   EXPO_ACCESS_TOKEN: opt,
   DAILY_API_KEY: opt,
   ANTHROPIC_API_KEY: opt,

@@ -1,4 +1,4 @@
-import { formatMoney } from '@healthician/shared'
+import { formatMoney } from '@glocal-health/shared'
 import { C } from '@/lib/theme'
 import { Card, Divider, Row, T } from './index'
 

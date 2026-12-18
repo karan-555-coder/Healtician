@@ -1,4 +1,4 @@
-import { DEMO_DATA_LABEL, FLAG_LABELS, ageFrom, flagFor, formatMoney, rangeText } from '@healthician/shared'
+import { DEMO_DATA_LABEL, FLAG_LABELS, ageFrom, flagFor, formatMoney, rangeText } from '@glocal-health/shared'
 import { Plus, Trash2, Video } from 'lucide-react'
 import { Fragment, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'

@@ -1,7 +1,7 @@
 import type { Request, RequestHandler } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { SignJWT, jwtVerify } from 'jose'
-import { BRAND, type PermissionKey, type RoleKey } from '@healthician/shared'
+import { BRAND, type PermissionKey, type RoleKey } from '@glocal-health/shared'
 import { AppError, badRequest, cache, db, demoMode, env, forbidden, hmac, keys, log, must, notFound, randomDigits, randomToken, redis, safeEqual, sha256, type Tx } from './core'
 import { lock } from './database'
 import { sendEmail, sendSms } from './integrations'

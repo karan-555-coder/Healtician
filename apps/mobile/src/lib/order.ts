@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import { useRef } from 'react'
-import { createBookingSchema } from '@healthician/shared'
+import { createBookingSchema } from '@glocal-health/shared'
 import { ApiError, api, errorText } from './api'
 import { checkout } from './pay'
 import { queryClient } from './query'

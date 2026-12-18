@@ -1,5 +1,5 @@
 import { Router, raw, urlencoded, type Response } from 'express'
-import { BRAND, formatMoney } from '@healthician/shared'
+import { BRAND, formatMoney } from '@glocal-health/shared'
 import { limiter } from '../auth'
 import { AppError, db, demoMode, env, h, must, randomToken, readLink, sha256 } from '../core'
 import { createMissing } from '../database'

@@ -1,4 +1,4 @@
-import { IST_OFFSET_MS, istDateKey } from '@healthician/shared'
+import { IST_OFFSET_MS, istDateKey } from '@glocal-health/shared'
 
 /** Everything is shown in Indian time. Done by hand because Hermes lacks full Intl on some devices. */
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']

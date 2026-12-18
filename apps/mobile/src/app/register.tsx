@@ -1,4 +1,4 @@
-import { CONSENTS, istDateKey, registerSchema, type ConsentPurpose } from '@healthician/shared'
+import { CONSENTS, istDateKey, registerSchema, type ConsentPurpose } from '@glocal-health/shared'
 import { api, saveSession } from '@/lib/api'
 import { useSession } from '@/lib/store'
 import { C } from '@/lib/theme'

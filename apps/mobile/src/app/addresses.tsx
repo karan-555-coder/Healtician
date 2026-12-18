@@ -1,7 +1,7 @@
 import * as Location from 'expo-location'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { addressSchema } from '@healthician/shared'
+import { addressSchema } from '@glocal-health/shared'
 import { api } from '@/lib/api'
 import { C } from '@/lib/theme'
 import type { Address } from '@/lib/types'

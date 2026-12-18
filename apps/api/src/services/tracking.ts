@@ -1,4 +1,4 @@
-import { haversineKm } from '@healthician/shared'
+import { haversineKm } from '@glocal-health/shared'
 import { cache, db, demoMode, log } from '../core'
 import { roadRoute } from '../integrations'
 import { realtime } from './notify'

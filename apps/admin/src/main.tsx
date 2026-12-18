@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import type { AdminResource, PermissionKey } from '@healthician/shared'
-import { ROLE_LABELS } from '@healthician/shared'
+import type { AdminResource, PermissionKey } from '@glocal-health/shared'
+import { ROLE_LABELS } from '@glocal-health/shared'
 import { Activity, BadgePercent, Bell, BookOpen, Boxes, Building2, CalendarCheck, CreditCard, FileText, FlaskConical, FolderTree, LayoutDashboard, LifeBuoy, LogOut, MapPinned, Menu, Megaphone, Newspaper, Pill, ScrollText, ShieldCheck, Stethoscope, TestTubes, Ticket, Truck, Users, type LucideIcon } from 'lucide-react'
 import { StrictMode, Suspense, lazy, useEffect, useState, type ComponentType } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -76,7 +76,7 @@ const DETAIL: Omit<Item, 'label' | 'icon'>[] = [
   { to: '/workspace/:id', need: ['doctor.work'], el: <Visit /> },
 ]
 
-const Logo = () => <div className="brand"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden><rect width="32" height="32" rx="9" fill="#0b7a75" /><path d="M16 7c4 5.200 6.500 8.200 6.500 11.500a6.500 6.500 0 0 1-13 0C9.500 15.200 12 12.200 16 7z" fill="#fff" /></svg>Healthician</div>
+const Logo = () => <div className="brand"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden><rect width="32" height="32" rx="9" fill="#0b7a75" /><path d="M16 7c4 5.200 6.500 8.200 6.500 11.500a6.500 6.500 0 0 1-13 0C9.500 15.200 12 12.200 16 7z" fill="#fff" /></svg>Glocal Health</div>
 
 const Login = () => {
   const [email, setEmail] = useState(''), [password, setPassword] = useState('')

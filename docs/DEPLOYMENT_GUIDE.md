@@ -39,8 +39,8 @@ The API also serves the admin website at `/admin` and the web app at `/` when bo
 
 | Setting | Value |
 |---|---|
-| Build command | `npm ci --include=dev && npm run build -w @healthician/api && npm run build -w @healthician/admin && npm run build:web -w @healthician/mobile` |
-| Start command | `npm run start -w @healthician/api` |
+| Build command | `npm ci --include=dev && npm run build -w @glocal-health/api && npm run build -w @glocal-health/admin && npm run build:web -w @glocal-health/mobile` |
+| Start command | `npm run start -w @glocal-health/api` |
 | Health check path | `/ready` |
 | Environment | `ADMIN_BASE=/admin/`, and `VITE_API_URL`, `EXPO_PUBLIC_API_URL` and `PUBLIC_API_URL` all set to the service's own address. `NODE_VERSION=24` |
 

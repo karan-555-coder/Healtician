@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router'
-import { MODALITIES, type ModalityKey } from '@healthician/shared'
+import { MODALITIES, type ModalityKey } from '@glocal-health/shared'
 import { C } from '@/lib/theme'
 import { Chips, Screen, T } from '@/ui'
 import { Results, useSearch } from './search'

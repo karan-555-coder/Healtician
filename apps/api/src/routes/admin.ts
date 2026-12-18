@@ -4,7 +4,7 @@ import { z } from 'zod'
 import {
   BOOKING_STATUSES, PERMISSIONS, ROLES, broadcastSchema, cancelSchema, formatMoney, istDateKey, istDayStart, messageSchema, pincodeSchema, prescriptionReviewSchema,
   createBookingSchema, printSentSchema, quoteSchema, receiveSchema, refundSchema, rescheduleSchema, resultsSchema, staffSchema, verifySchema,
-} from '@healthician/shared'
+} from '@glocal-health/shared'
 import { allow, revokeSessions } from '../auth'
 import { audit, badRequest, cache, conflict, db, env, forbidden, h, hashPassword, id, must, mustExist, page, q, readableCode, signLink, type Prisma } from '../core'
 import { integrationStatus } from '../integrations'

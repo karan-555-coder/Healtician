@@ -6,7 +6,7 @@ set -euo pipefail
 dir=${1:-./backups}
 umask 077
 mkdir -p "$dir"
-out="$dir/healthician-$(date -u +%Y%m%dT%H%M%SZ).archive.enc"
+out="$dir/glocal-health-$(date -u +%Y%m%dT%H%M%SZ).archive.enc"
 # The address goes in a file, so the password does not show in the process list.
 conf=$(mktemp); trap 'rm -f "$conf"' EXIT
 printf 'uri: "%s"\n' "$DATABASE_URL" > "$conf"

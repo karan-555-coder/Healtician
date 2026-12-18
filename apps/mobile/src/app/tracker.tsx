@@ -1,7 +1,7 @@
 import { Pedometer } from 'expo-sensors'
 import { useEffect, useState } from 'react'
 import { Platform, View } from 'react-native'
-import { METRICS, activitySchema, bmiBand, goalSchema, istDateKey, istDayStart, lifestyleSchema, metricSchema, type MetricType } from '@healthician/shared'
+import { METRICS, activitySchema, bmiBand, goalSchema, istDateKey, istDayStart, lifestyleSchema, metricSchema, type MetricType } from '@glocal-health/shared'
 import { api } from '@/lib/api'
 import { fmtDate, fmtDay, fmtWhen, num } from '@/lib/format'
 import { C } from '@/lib/theme'

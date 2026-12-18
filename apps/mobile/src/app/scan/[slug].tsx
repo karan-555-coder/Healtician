@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
-import { formatMoney, istDateKey } from '@healthician/shared'
+import { formatMoney, istDateKey } from '@glocal-health/shared'
 import { api, qs } from '@/lib/api'
 import { fmtSlot } from '@/lib/format'
 import { usePlaceOrder } from '@/lib/order'

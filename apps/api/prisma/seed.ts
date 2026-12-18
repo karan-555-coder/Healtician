@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import { CONSENT_VERSION, DEFAULT_ROLE_PERMISSIONS, PERMISSIONS, ROLES, ROLE_LABELS, flagFor, istDateKey, type RoleKey } from '@healthician/shared'
+import { CONSENT_VERSION, DEFAULT_ROLE_PERMISSIONS, PERMISSIONS, ROLES, ROLE_LABELS, flagFor, istDateKey, type RoleKey } from '@glocal-health/shared'
 import { db, demoMode, hashPassword, readableCode } from '../src/core'
 import { createMissing } from '../src/database'
 import { activityFromSteps } from '../src/services/health'
@@ -79,7 +79,7 @@ const seedCatalogue = async () => {
   await db.subscriptionPlan.createMany({ data: d.plans })
   await db.articleCategory.createMany({ data: d.articleCategories.map(([slug, name]) => ({ slug, name })) })
   const ac = new Map((await db.articleCategory.findMany()).map((c) => [c.slug, c.id]))
-  await db.article.createMany({ data: d.articles.map((a, i) => ({ slug: a.slug, title: a.title, summary: a.summary, body: a.body, categoryId: ac.get(a.cat)!, author: 'Healthician editorial team', theme: a.theme, icon: a.icon, readMinutes: a.min, status: 'PUBLISHED' as const, publishedAt: new Date(now - i * 5 * DAY) })) })
+  await db.article.createMany({ data: d.articles.map((a, i) => ({ slug: a.slug, title: a.title, summary: a.summary, body: a.body, categoryId: ac.get(a.cat)!, author: 'Glocal Health editorial team', theme: a.theme, icon: a.icon, readMinutes: a.min, status: 'PUBLISHED' as const, publishedAt: new Date(now - i * 5 * DAY) })) })
   for (const [i, x] of d.doctors.entries())
     await db.doctor.create({
       data: {
@@ -103,7 +103,7 @@ const LAST = ['Yadav', 'Sharma', 'Verma', 'Singh', 'Khan', 'Chauhan', 'Gupta', '
  * Their phone is 9000 followed by the pincode. Safe to run again: it only fills pincodes nobody covers.
  */
 const seedNorthCrew = async () => {
-  const lab = await db.laboratory.findFirst({ where: { name: 'Healthician Lab, Gurugram' } })
+  const lab = await db.laboratory.findFirst({ where: { name: { in: ['Glocal Health Lab, Gurugram', 'Glocal Health Lab, Gurugram'] } } })
   if (!lab) return
   const all = Object.entries(northPincodes).flatMap(([city, pins]) => pins.split(' ').map((pincode) => ({ pincode, city, laboratoryId: lab.id })))
   await createMissing(db, 'serviceArea', all, { pincode: { in: all.map((a) => a.pincode) } }, (a) => a.pincode)

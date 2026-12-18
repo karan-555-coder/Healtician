@@ -1,5 +1,5 @@
 {
-  "name": "@healthician/shared",
+  "name": "@glocal-health/shared",
   "version": "0.1.0",
   "private": true,
   "main": "./src/index.ts",

@@ -1,5 +1,5 @@
 import PDFDocument from 'pdfkit'
-import { BRAND, DEMO_DATA_LABEL, FLAG_LABELS, MEDICAL_DISCLAIMER, ageFrom, flagFor, rangeText } from '@healthician/shared'
+import { BRAND, DEMO_DATA_LABEL, FLAG_LABELS, MEDICAL_DISCLAIMER, ageFrom, flagFor, rangeText } from '@glocal-health/shared'
 import { AppError, badRequest, conflict, db, demoMode, env, must, readableCode, sha256, type Tx } from '../core'
 import type { Gender, ReferenceRange } from '../generated/prisma/client'
 import { sendEmail } from '../integrations'

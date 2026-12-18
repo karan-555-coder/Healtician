@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { View } from 'react-native'
-import { BOOKING_STATUS_LABELS, BOOKING_STATUS_TONE, formatMoney } from '@healthician/shared'
+import { BOOKING_STATUS_LABELS, BOOKING_STATUS_TONE, formatMoney } from '@glocal-health/shared'
 import { api, saveSession } from '@/lib/api'
 import { fmtSlot, plural } from '@/lib/format'
 import { C } from '@/lib/theme'

@@ -1,4 +1,4 @@
-import { formatMoney } from '@healthician/shared'
+import { formatMoney } from '@glocal-health/shared'
 import { View } from 'react-native'
 import { api } from '@/lib/api'
 import { fmtDate, plural } from '@/lib/format'

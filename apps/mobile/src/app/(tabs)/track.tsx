@@ -1,4 +1,4 @@
-import { BOOKING_STATUS_LABELS, timelineFor } from '@healthician/shared'
+import { BOOKING_STATUS_LABELS, timelineFor } from '@glocal-health/shared'
 import { View } from 'react-native'
 import { C } from '@/lib/theme'
 import type { BookingRow } from '@/lib/types'

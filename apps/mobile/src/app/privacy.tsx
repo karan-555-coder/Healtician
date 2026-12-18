@@ -1,7 +1,7 @@
 import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
 import { Platform, View } from 'react-native'
-import { CONSENTS, type ConsentPurpose } from '@healthician/shared'
+import { CONSENTS, type ConsentPurpose } from '@glocal-health/shared'
 import { api } from '@/lib/api'
 import { ago, fmtDate } from '@/lib/format'
 import { C } from '@/lib/theme'

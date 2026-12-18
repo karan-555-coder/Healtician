@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { IST_OFFSET_MS, istDateKey, type PermissionKey, type RoleKey } from '@healthician/shared'
+import { IST_OFFSET_MS, istDateKey, type PermissionKey, type RoleKey } from '@glocal-health/shared'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { io, type Socket } from 'socket.io-client'
 

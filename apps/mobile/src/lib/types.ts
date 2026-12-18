@@ -1,4 +1,4 @@
-import type { BookingStatus, BookingType, ConsentPurpose, MetricType, ResultFlag, RoleKey } from '@healthician/shared'
+import type { BookingStatus, BookingType, ConsentPurpose, MetricType, ResultFlag, RoleKey } from '@glocal-health/shared'
 
 export interface Me {
   id: string; phone: string | null; email: string | null; emailVerified: boolean; role: RoleKey; referralCode: string; selfMemberId: string | null; unread: number

@@ -1,4 +1,4 @@
-import { ROLE_LABELS } from '@healthician/shared'
+import { ROLE_LABELS } from '@glocal-health/shared'
 import { api, saveSession } from '@/lib/api'
 import { useSession } from '@/lib/store'
 import { Empty, Screen, act } from '@/ui'

@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm }
       - run: npm ci
-      - run: npm run db:generate -w @healthician/api
+      - run: npm run db:generate -w @glocal-health/api
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
@@ -30,6 +30,6 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
-      - run: docker build -f infra/api.Dockerfile --target api -t healthician-api .
-      - run: docker build -f infra/api.Dockerfile --target migrate -t healthician-migrate .
-      - run: docker build -f infra/admin.Dockerfile --build-arg VITE_API_URL=http://localhost:4000 -t healthician-admin .
+      - run: docker build -f infra/api.Dockerfile --target api -t glocal-health-api .
+      - run: docker build -f infra/api.Dockerfile --target migrate -t glocal-health-migrate .
+      - run: docker build -f infra/admin.Dockerfile --build-arg VITE_API_URL=http://localhost:4000 -t glocal-health-admin .

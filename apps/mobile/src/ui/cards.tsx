@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { Pressable, View } from 'react-native'
-import { BOOKING_STATUS_LABELS, BOOKING_STATUS_TONE, discountPercent, formatMoney } from '@healthician/shared'
+import { BOOKING_STATUS_LABELS, BOOKING_STATUS_TONE, discountPercent, formatMoney } from '@glocal-health/shared'
 import { qs } from '@/lib/api'
 import { fmtSlot, fmtTime, nextDays, plural } from '@/lib/format'
 import { useCart, useWho } from '@/lib/store'

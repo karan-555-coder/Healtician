@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { chatSchema, messageSchema, reminderSchema, ticketSchema } from '@healthician/shared'
+import { chatSchema, messageSchema, reminderSchema, ticketSchema } from '@glocal-health/shared'
 import { limiter, memberAccess } from '../auth'
 import { conflict, db, h, id, must, page, readableCode, type Prisma } from '../core'
 import { aiOn, chat } from '../services/ai'

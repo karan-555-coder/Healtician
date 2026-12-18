@@ -1,4 +1,4 @@
-import { istDateKey } from '@healthician/shared'
+import { istDateKey } from '@glocal-health/shared'
 import request from 'supertest'
 import { createApp } from '../src/app'
 import { db } from '../src/core'

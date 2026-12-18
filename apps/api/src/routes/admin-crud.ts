@@ -1,5 +1,5 @@
 import { Router, type Request } from 'express'
-import { adminRefinements, adminSchemas, type AdminResource, type PermissionKey } from '@healthician/shared'
+import { adminRefinements, adminSchemas, type AdminResource, type PermissionKey } from '@glocal-health/shared'
 import { allow } from '../auth'
 import { AppError, audit, cache, db, h, id, must, mustExist, page, q, type Tx } from '../core'
 import { createMissing } from '../database'

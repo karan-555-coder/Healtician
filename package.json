@@ -1,5 +1,5 @@
 {
-  "name": "healthician",
+  "name": "glocal-health",
   "private": true,
   "version": "0.1.0",
   "workspaces": [
@@ -10,16 +10,16 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "db:start": "npm run db:start -w @healthician/api",
-    "db:setup": "npm run db:setup -w @healthician/api",
-    "db:seed": "npm run db:seed -w @healthician/api",
-    "setup": "npm run setup -w @healthician/api",
-    "dev:api": "npm run dev -w @healthician/api",
-    "dev:admin": "npm run dev -w @healthician/admin",
-    "dev:mobile": "npm run start -w @healthician/mobile",
+    "db:start": "npm run db:start -w @glocal-health/api",
+    "db:setup": "npm run db:setup -w @glocal-health/api",
+    "db:seed": "npm run db:seed -w @glocal-health/api",
+    "setup": "npm run setup -w @glocal-health/api",
+    "dev:api": "npm run dev -w @glocal-health/api",
+    "dev:admin": "npm run dev -w @glocal-health/admin",
+    "dev:mobile": "npm run start -w @glocal-health/mobile",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "build": "npm run build -w @healthician/api && npm run build -w @healthician/admin"
+    "build": "npm run build -w @glocal-health/api && npm run build -w @glocal-health/admin"
   },
   "overrides": {
     "react": "19.3.0",

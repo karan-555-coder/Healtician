@@ -1,4 +1,4 @@
-import { BOOKING_STATUS_LABELS, BOOKING_STATUS_TONE, type BookingStatus, type Tone } from '@healthician/shared'
+import { BOOKING_STATUS_LABELS, BOOKING_STATUS_TONE, type BookingStatus, type Tone } from '@glocal-health/shared'
 import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Inbox, LoaderCircle, Search, X } from 'lucide-react'
 import { createContext, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { useSearchParams } from 'react-router'
@@ -50,7 +50,7 @@ export const State = ({ value }: { value: string }) => <Badge tone={TONES[value]
 // ───────────── Page parts ─────────────
 
 export const Page = ({ title, sub, actions, children }: { title: string; sub?: string; actions?: ReactNode; children: ReactNode }) => {
-  useEffect(() => { document.title = `${title} · Healthician Console` }, [title])
+  useEffect(() => { document.title = `${title} · Glocal Health Console` }, [title])
   return (
     <>
       <header className="page-head"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>{actions && <div className="row">{actions}</div>}</header>

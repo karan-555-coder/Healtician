@@ -1,7 +1,7 @@
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { PRICING, formatMoney } from '@healthician/shared'
+import { PRICING, formatMoney } from '@glocal-health/shared'
 import { api } from '@/lib/api'
 import { useCart } from '@/lib/store'
 import { C } from '@/lib/theme'

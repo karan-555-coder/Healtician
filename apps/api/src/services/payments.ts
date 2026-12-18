@@ -1,4 +1,4 @@
-import { formatMoney } from '@healthician/shared'
+import { formatMoney } from '@glocal-health/shared'
 import { AppError, badRequest, conflict, db, demoMode, env, must, randomToken, readableCode, signLink, type Tx } from '../core'
 import { razorpay, razorpayOn } from '../integrations'
 import { enqueue, notify, runTx } from './notify'

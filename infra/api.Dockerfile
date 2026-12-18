@@ -7,10 +7,10 @@ COPY apps/api/package.json apps/api/
 COPY apps/admin/package.json apps/admin/
 COPY apps/mobile/package.json apps/mobile/
 COPY packages/shared/package.json packages/shared/
-RUN npm ci -w @healthician/api -w @healthician/shared --no-audit --no-fund
+RUN npm ci -w @glocal-health/api -w @glocal-health/shared --no-audit --no-fund
 COPY packages/shared packages/shared
 COPY apps/api apps/api
-RUN npm run build -w @healthician/api
+RUN npm run build -w @glocal-health/api
 
 # One-off image: creates collections, indexes and rules, then seeds roles and the first admin.
 FROM build AS migrate
@@ -24,7 +24,7 @@ COPY apps/api/package.json apps/api/
 COPY apps/admin/package.json apps/admin/
 COPY apps/mobile/package.json apps/mobile/
 COPY packages/shared/package.json packages/shared/
-RUN npm ci --omit=dev -w @healthician/api --no-audit --no-fund
+RUN npm ci --omit=dev -w @glocal-health/api --no-audit --no-fund
 
 FROM node:24-slim AS api
 ENV NODE_ENV=production STORAGE_DIR=/data

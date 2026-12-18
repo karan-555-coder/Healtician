@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard'
 import { Platform, Share } from 'react-native'
-import { BRAND, formatMoney } from '@healthician/shared'
+import { BRAND, formatMoney } from '@glocal-health/shared'
 import { fmtDate } from '@/lib/format'
 import { C } from '@/lib/theme'
 import { Button, Card, Empty, Hero, ListRow, Pill, Q, Screen, Section, T, act, useGet } from '@/ui'

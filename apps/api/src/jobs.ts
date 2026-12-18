@@ -1,4 +1,4 @@
-import { BRAND, FREE_CALL_DAYS, istDateKey } from '@healthician/shared'
+import { BRAND, FREE_CALL_DAYS, istDateKey } from '@glocal-health/shared'
 import { alert, db, log } from './core'
 import { createMissing } from './database'
 import { accessibleMemberIds, revokeSessions } from './auth'

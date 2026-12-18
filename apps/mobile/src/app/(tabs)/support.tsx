@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { View } from 'react-native'
-import { BRAND, ticketSchema } from '@healthician/shared'
+import { BRAND, ticketSchema } from '@glocal-health/shared'
 import { api } from '@/lib/api'
 import { ago, title } from '@/lib/format'
 import { openUrl } from '@/lib/pay'

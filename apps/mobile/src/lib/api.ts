@@ -1,7 +1,7 @@
 import Constants from 'expo-constants'
 import * as SecureStore from 'expo-secure-store'
 import { Platform } from 'react-native'
-import { BRAND, type RoleKey } from '@healthician/shared'
+import { BRAND, type RoleKey } from '@glocal-health/shared'
 
 const host = Platform.OS === 'web' ? (typeof location === 'undefined' ? 'localhost' : location.hostname) : (Constants.expoConfig?.hostUri?.split(':')[0] ?? 'localhost')
 export const API_ORIGIN = (process.env.EXPO_PUBLIC_API_URL ?? `http://${host}:4000`).replace(/\/$/, '')

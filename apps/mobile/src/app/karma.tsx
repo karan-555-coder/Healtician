@@ -1,5 +1,5 @@
 import { View } from 'react-native'
-import { BRAND } from '@healthician/shared'
+import { BRAND } from '@glocal-health/shared'
 import { fmtDay } from '@/lib/format'
 import { C } from '@/lib/theme'
 import type { Score } from '@/lib/types'

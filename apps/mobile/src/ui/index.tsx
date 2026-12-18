@@ -8,7 +8,7 @@ import {
   type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { DEMO_DATA_LABEL, MEDICAL_DISCLAIMER, type Tone } from '@healthician/shared'
+import { DEMO_DATA_LABEL, MEDICAL_DISCLAIMER, type Tone } from '@glocal-health/shared'
 import { ApiError, api, errorText } from '@/lib/api'
 import { queryClient } from '@/lib/query'
 import { C, F, R, THEMES, TONE, WIDTH, shadow } from '@/lib/theme'

@@ -1,7 +1,7 @@
 import * as DocumentPicker from 'expo-document-picker'
 import * as ImagePicker from 'expo-image-picker'
 import { Platform, View } from 'react-native'
-import { formatMoney } from '@healthician/shared'
+import { formatMoney } from '@glocal-health/shared'
 import { api } from '@/lib/api'
 import { fmtWhen, title } from '@/lib/format'
 import { openUrl } from '@/lib/pay'

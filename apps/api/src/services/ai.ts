@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { betaZodTool } from '@anthropic-ai/sdk/helpers/beta/zod'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { z } from 'zod'
-import { BOOKING_STATUS_LABELS, BRAND, formatMoney, rangeText } from '@healthician/shared'
+import { BOOKING_STATUS_LABELS, BRAND, formatMoney, rangeText } from '@glocal-health/shared'
 import { hasConsent } from '../auth'
 import { db, env, log } from '../core'
 

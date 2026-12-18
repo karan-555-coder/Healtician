@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router'
 import { View } from 'react-native'
-import { formatMoney } from '@healthician/shared'
+import { formatMoney } from '@glocal-health/shared'
 import { api } from '@/lib/api'
 import { fmtDay, fmtTime, fmtWhen, title } from '@/lib/format'
 import { checkout, openUrl } from '@/lib/pay'

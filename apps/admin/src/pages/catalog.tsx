@@ -1,4 +1,4 @@
-import { adminRefinements, adminSchemas, discountPercent, formatMoney, type AdminResource } from '@healthician/shared'
+import { adminRefinements, adminSchemas, discountPercent, formatMoney, type AdminResource } from '@glocal-health/shared'
 import { Plus, Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Controller, useForm, type Control } from 'react-hook-form'

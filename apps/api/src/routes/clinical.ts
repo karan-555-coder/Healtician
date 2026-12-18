@@ -3,7 +3,7 @@ import { z } from 'zod'
 import {
   FREE_CALL_DAYS, activitySchema, ageFrom, bmi, cancelSchema, consultationNotesSchema, consultationSchema, dateKey, dietPlanSchema, goalSchema, istDateKey, istDayStart,
   lifestyleSchema, metricSchema, shareSchema,
-} from '@healthician/shared'
+} from '@glocal-health/shared'
 import { accessibleMemberIds, allow, doctorFor, hasConsent, limiter, memberAccess, type MemberScope } from '../auth'
 import { AppError, audit, badRequest, conflict, db, env, log, forbidden, h, id, must, randomToken, readableCode, sha256, signLink, type Prisma, type Tx } from '../core'
 import { lock } from '../database'

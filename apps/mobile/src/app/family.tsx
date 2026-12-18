@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { View } from 'react-native'
-import { BLOOD_GROUPS, RELATIONS, ageFrom, familyGrantSchema, familyMemberSchema, istDateKey } from '@healthician/shared'
+import { BLOOD_GROUPS, RELATIONS, ageFrom, familyGrantSchema, familyMemberSchema, istDateKey } from '@glocal-health/shared'
 import { api } from '@/lib/api'
 import { plural, title } from '@/lib/format'
 import { C } from '@/lib/theme'

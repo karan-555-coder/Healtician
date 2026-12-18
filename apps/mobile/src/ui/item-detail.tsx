@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router'
 import { View } from 'react-native'
-import { MODALITIES, formatMoney, type ModalityKey } from '@healthician/shared'
+import { MODALITIES, formatMoney, type ModalityKey } from '@glocal-health/shared'
 import { plural } from '@/lib/format'
 import { C } from '@/lib/theme'
 import type { ItemDetail } from '@/lib/types'

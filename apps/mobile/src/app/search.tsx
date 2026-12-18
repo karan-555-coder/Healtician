@@ -1,7 +1,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { MODALITIES, type ModalityKey } from '@healthician/shared'
+import { MODALITIES, type ModalityKey } from '@glocal-health/shared'
 import { api, qs } from '@/lib/api'
 import { plural } from '@/lib/format'
 import { C } from '@/lib/theme'

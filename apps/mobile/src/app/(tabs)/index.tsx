@@ -1,5 +1,5 @@
 import { Pressable, View } from 'react-native'
-import { BRAND, MODALITIES, formatMoney, type ModalityKey } from '@healthician/shared'
+import { BRAND, MODALITIES, formatMoney, type ModalityKey } from '@glocal-health/shared'
 import { plural } from '@/lib/format'
 import { C, R } from '@/lib/theme'
 import type { ArticleCard, BookingRow, Category, Doctor, Item, Offer, Score } from '@/lib/types'

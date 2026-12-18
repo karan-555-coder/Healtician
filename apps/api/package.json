@@ -1,5 +1,5 @@
 {
-  "name": "@healthician/api",
+  "name": "@glocal-health/api",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0",
-    "@healthician/shared": "*",
+    "@glocal-health/shared": "*",
     "@prisma/client": "6.19.3",
     "@socket.io/redis-adapter": "^8.3.0",
     "compression": "^1.8.2",

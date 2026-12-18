@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { create } from 'zustand'
-import type { Tone } from '@healthician/shared'
+import type { Tone } from '@glocal-health/shared'
 import { C, R, TONE, shadow } from '@/lib/theme'
 import { Button, Field, Icon, T } from './index'
 

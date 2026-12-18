@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { View } from 'react-native'
-import { FLAG_LABELS } from '@healthician/shared'
+import { FLAG_LABELS } from '@glocal-health/shared'
 import { fmtDate } from '@/lib/format'
 import { C } from '@/lib/theme'
 import type { Trend } from '@/lib/types'

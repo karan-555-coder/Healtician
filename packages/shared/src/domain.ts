@@ -1,12 +1,12 @@
 /** Single source of truth for product naming. Change it here and every app follows. */
 export const BRAND = {
-  name: 'Healthician',
+  name: 'Glocal Health',
   tagline: 'Lab tests at home. Answers you understand.',
   assistant: 'Wellio',
   wellnessScore: 'Health Karma',
   supportPhone: '+911800000000',
-  supportEmail: 'care@healthician.example',
-  scheme: 'healthician',
+  supportEmail: 'care@glocalhealth.example',
+  scheme: 'glocalhealth',
 } as const
 
 // ───────────── Roles & permissions ─────────────

@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { dateKey, haversineKm, pincodeSchema } from '@healthician/shared'
+import { dateKey, haversineKm, pincodeSchema } from '@glocal-health/shared'
 import { badRequest, cache, db, h, id, must, page, q } from '../core'
 import type { Prisma } from '../generated/prisma/client'
 import { labForPincode, listSlots } from '../services/bookings'

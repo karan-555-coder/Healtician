@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { View } from 'react-native'
-import { BRAND, requestOtpSchema, verifyOtpSchema } from '@healthician/shared'
+import { BRAND, requestOtpSchema, verifyOtpSchema } from '@glocal-health/shared'
 import { api, saveSession, type Session } from '@/lib/api'
 import { C } from '@/lib/theme'
 import { Button, Field, Hero, Icon, Link, Row, Screen, T, go, useForm } from '@/ui'

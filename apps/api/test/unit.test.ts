@@ -1,4 +1,4 @@
-import { BOOKING_STATUSES, DEFAULT_ROLE_PERMISSIONS, ageFrom, bmi, canTransition, discountPercent, flagFor, formatMoney, istDateKey, istDayStart, phoneSchema, rangeText } from '@healthician/shared'
+import { BOOKING_STATUSES, DEFAULT_ROLE_PERMISSIONS, ageFrom, bmi, canTransition, discountPercent, flagFor, formatMoney, istDateKey, istDayStart, phoneSchema, rangeText } from '@glocal-health/shared'
 import { describe, expect, it } from 'vitest'
 import { hashPassword, checkPassword, readLink, signLink } from '../src/core'
 import { emergencyReply, explainByRules } from '../src/services/ai'

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { istDateKey, profileSchema, requestOtpSchema, verifyOtpSchema } from '@healthician/shared'
+import { istDateKey, profileSchema, requestOtpSchema, verifyOtpSchema } from '@glocal-health/shared'
 import { api } from '@/lib/api'
 import { enablePush } from '@/lib/push'
 import { C } from '@/lib/theme'

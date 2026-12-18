@@ -72,7 +72,7 @@ A booking can be cancelled until testing starts, as a whole or for one person.
 
 | Needed | For |
 |---|---|
-| A name, logo and domain | "Healthician" is close to an existing brand |
+| A logo and domain | The name is Glocal Health; a logo and a real domain are still needed |
 | Razorpay, MSG91 (with DLT approval) and an SMTP mailbox | Payments, sign-in codes, reports by email and recovery. **Without MSG91 nobody can sign in by phone in production** |
 | Anthropic, Daily.co, map tile and S3 accounts | AI answers, video, maps, files |
 | Expo, Apple and Google developer accounts | Phone builds and push |

@@ -12,7 +12,7 @@ export const Map = (p: MapProps) => {
   const onMessage = (data: string) => { try { const d = JSON.parse(data); if (d.pick) p.onPick?.(d.pick) } catch { /* not ours */ } }
   return (
     <View aria-label={p.label} style={{ height: p.height ?? 280, borderRadius: R.lg, overflow: 'hidden' }}>
-      <WebView<object> ref={ref} source={{ html, baseUrl: 'https://healthician.example' }} originWhitelist={['*']} onMessage={(e) => onMessage(e.nativeEvent.data)} />
+      <WebView<object> ref={ref} source={{ html, baseUrl: 'https://glocalhealth.example' }} originWhitelist={['*']} onMessage={(e) => onMessage(e.nativeEvent.data)} />
     </View>
   )
 }
